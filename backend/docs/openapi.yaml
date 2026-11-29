@@ -69,6 +69,40 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
+  /api/ai/assistant:
+    post:
+      tags: [AI Assistant]
+      operationId: askAiAssistant
+      summary: Ask the safety assistant
+      description: |
+        Protected. Sends a short safety question to Google Gemini and returns a
+        brief text reply. The assistant never asks for passwords, PINs, or
+        exact addresses, and it cannot contact anyone or send messages.
+        Requires `GEMINI_API_KEY` to be configured on the server.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AiAssistantRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/AiAssistantSuccess'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+
   /api/auth/register:
     post:
       tags: [Authentication]
@@ -762,6 +796,39 @@ components:
         example: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 
   schemas:
+    AiAssistantRequest:
+      type: object
+      required: [message]
+      additionalProperties: true
+      properties:
+        message:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          description: |
+            A short safety question. Do not send passwords, PINs, exact
+            addresses, or other sensitive personal data.
+          example: What should I do if I feel unsafe walking home?
+
+    AiAssistantSuccess:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          required: [provider, reply]
+          properties:
+            provider:
+              type: string
+              enum: [gemini]
+            reply:
+              type: string
+              description: Brief safety guidance from the AI assistant.
+              example: Move to a well-lit public place and call someone you trust.
+
     RegisterRequest:
       type: object
       required: [name, email, password]
@@ -1701,6 +1768,18 @@ components:
           schema:
             $ref: '#/components/schemas/HealthResponse'
 
+    AiAssistantSuccess:
+      description: Brief safety guidance from the AI assistant.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/X-Request-ID'
+        Cache-Control:
+          $ref: '#/components/headers/Cache-Control'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AiAssistantSuccess'
+
     UserSuccess:
       description: A safe user object. Password and PIN hashes are never included.
       headers:
@@ -2025,6 +2104,42 @@ components:
 
     InternalServerError:
       description: Unexpected server error. Stack traces are not returned.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/X-Request-ID'
+        Cache-Control:
+          $ref: '#/components/headers/Cache-Control'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    BadGateway:
+      description: The upstream AI provider request failed.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/X-Request-ID'
+        Cache-Control:
+          $ref: '#/components/headers/Cache-Control'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    ServiceUnavailable:
+      description: The AI assistant is not configured on this server.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/X-Request-ID'
+        Cache-Control:
+          $ref: '#/components/headers/Cache-Control'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    GatewayTimeout:
+      description: The upstream AI provider request timed out.
       headers:
         X-Request-ID:
           $ref: '#/components/headers/X-Request-ID'

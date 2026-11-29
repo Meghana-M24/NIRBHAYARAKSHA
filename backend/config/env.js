@@ -27,6 +27,13 @@ const TRUST_PROXY_NAMED_RANGES = new Set([
   'linklocal',
   'uniquelocal',
 ]);
+const DEFAULT_GEMINI_MODEL = 'gemini-2.0-flash';
+const PLACEHOLDER_GEMINI_KEYS = new Set([
+  'replace-with-your-gemini-api-key',
+  'your-gemini-api-key',
+  'changeme',
+]);
+const GEMINI_MODEL_PATTERN = /^[A-Za-z0-9._-]+$/;
 const PLACEHOLDER_JWT_SECRETS = new Set([
   'replace-with-a-long-random-secret',
   'change-me',
@@ -242,6 +249,37 @@ function parseTrustProxy(value) {
   return entries.join(', ');
 }
 
+function parseGeminiApiKey(value, nodeEnv) {
+  const key = value?.trim();
+
+  if (!key) {
+    return null;
+  }
+
+  if (
+    nodeEnv === 'production' &&
+    PLACEHOLDER_GEMINI_KEYS.has(key)
+  ) {
+    invalid(
+      'GEMINI_API_KEY must not use a placeholder value in production.'
+    );
+  }
+
+  return key;
+}
+
+function parseGeminiModel(value) {
+  const model = value?.trim() || DEFAULT_GEMINI_MODEL;
+
+  if (!GEMINI_MODEL_PATTERN.test(model)) {
+    invalid(
+      'GEMINI_MODEL must contain only letters, numbers, dots, underscores, or hyphens.'
+    );
+  }
+
+  return model;
+}
+
 const nodeEnv = parseNodeEnv(process.env.NODE_ENV);
 const port = parsePort(process.env.PORT);
 const jwtSecret = parseJwtSecret(
@@ -257,6 +295,11 @@ const corsOrigins = parseCorsOrigins(
 );
 const trustProxy = parseTrustProxy(process.env.TRUST_PROXY);
 const logLevel = parseLogLevel(process.env.LOG_LEVEL);
+const geminiApiKey = parseGeminiApiKey(
+  process.env.GEMINI_API_KEY,
+  nodeEnv
+);
+const geminiModel = parseGeminiModel(process.env.GEMINI_MODEL);
 
 export const config = Object.freeze({
   nodeEnv,
@@ -267,4 +310,7 @@ export const config = Object.freeze({
   corsOrigins,
   trustProxy,
   logLevel,
+  geminiApiKey,
+  geminiModel,
+  hasGemini: Boolean(geminiApiKey),
 });

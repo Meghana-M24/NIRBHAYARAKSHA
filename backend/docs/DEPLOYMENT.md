@@ -31,8 +31,10 @@ Use `backend/.env.production.example` as the template. It contains placeholders 
 | `CORS_ORIGINS` | Yes in production | `https://app.example.com` | Comma-separated exact HTTPS origins. No wildcard, path, or trailing slash. |
 | `TRUST_PROXY` | No | `1` | `false` (default), a proxy hop count, or a comma-separated list of trusted IPs/subnets. `true` is rejected. |
 | `LOG_LEVEL` | No | `info` | One of `error`, `warn`, `info`, `debug`. |
+| `GEMINI_API_KEY` | For AI assistant | `AIza...` | Secret key for `POST /api/ai/assistant`. Without it the endpoint returns `503`. Placeholder values are rejected in production. |
+| `GEMINI_MODEL` | No | `gemini-2.0-flash` | Gemini model id used by the AI assistant. |
 
-`backend/config/env.js` validates `NODE_ENV`, `PORT`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `CORS_ORIGINS`, `TRUST_PROXY`, and `LOG_LEVEL`.
+`backend/config/env.js` validates `NODE_ENV`, `PORT`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `CORS_ORIGINS`, `TRUST_PROXY`, `LOG_LEVEL`, `GEMINI_API_KEY`, and `GEMINI_MODEL`.
 
 `backend/config/db.js` checks `MONGODB_URI` during startup. It does not validate the connection string format before connecting.
 
@@ -311,7 +313,7 @@ The frontend must not store plaintext passwords or PINs. Only the JWT should be 
 
 ## 7. Secrets and rotation
 
-- Store `JWT_SECRET` and `MONGODB_URI` in a secret manager or platform environment settings.
+- Store `JWT_SECRET`, `MONGODB_URI`, and `GEMINI_API_KEY` in a secret manager or platform environment settings.
 - Never commit `.env`, `.env.production`, or any real environment file.
 - The repository `.gitignore` ignores `.env` and `.env.*`, while keeping `.env.example` and `.env.production.example`.
 - Do not print secrets in CI logs or deployment scripts.
@@ -346,6 +348,7 @@ Update `MONGODB_URI` through the secret manager and restart the API. Coordinate 
 - [ ] `TRUST_PROXY` matches the proxy topology (`1` for one trusted proxy, `false` for direct connections).
 - [ ] Logs are collected and secrets are not logged.
 - [ ] `LOG_LEVEL` is set (normally `info`).
+- [ ] `GEMINI_API_KEY` is set in the secret manager if the AI assistant is enabled, and is not a placeholder.
 - [ ] MongoDB is not publicly exposed.
 - [ ] Notifications are treated as simulated.
 - [ ] The frontend no longer stores plaintext passwords.

@@ -15,20 +15,20 @@ This is the starting point for the next owner of the NIRBHAYARAKSHA backend. It 
 | Runtime | Node.js `>=20.19.0`, Express 5, ES modules |
 | Database access | Mongoose 9; MongoDB required at startup |
 | Authentication | JWT Bearer tokens; bcrypt password hashing |
-| Implemented features | Auth/profile, trusted contacts, PIN/duress PIN/lockout, SOS, safety timers, location, location sharing |
+| Implemented features | Auth/profile, trusted contacts, PIN/duress PIN/lockout, SOS, safety timers, location, location sharing, AI safety assistant |
 | Notifications | Simulated records only; no real SMS delivery |
-| API contract | 18 paths, 26 operations; OpenAPI 3.0.3 |
+| API contract | 19 paths, 27 operations; OpenAPI 3.0.3 |
 | Automated tests | No database-backed test suite; CI checks syntax, environment, and dependencies |
 | Rate limits | In-memory, per process |
 | Deployment model | Single API instance with an in-process safety-timer worker |
 | Database schema/migrations | Owned by the database workstream |
 
-Last verification: **2026-11-09**.
+Last verification: **2026-11-29**.
 
-- `npm run check` passed: syntax check for 37 files, environment validation passed.
-- `npm audit --omit=dev --audit-level=high` reported `found 0 vulnerabilities`.
-- `docs/openapi.yaml` passed `swagger-cli validate`.
-- Redocly reported only the two expected warnings for the localhost/example.com placeholder servers.
+- `npm run check` passed: syntax check for 40 files, environment validation passed. Gemini was not configured locally.
+- `docs/openapi.yaml` passed `npx @redocly/cli lint` with only the two expected warnings for the localhost/example.com placeholder servers.
+- `npm audit --omit=dev --audit-level=high` previously reported `found 0 vulnerabilities`.
+- No real Gemini API key was configured, printed, or committed during this verification.
 - No MongoDB connection was opened during this verification.
 
 ---
@@ -84,6 +84,7 @@ The worker runs inside the API process. It sweeps every 15 seconds, processes up
 | `../config/` | Environment validation and MongoDB connection |
 | `../routes/` | Route definitions and per-route middleware |
 | `../controllers/` | Endpoint handlers and field-level validation |
+| `../ai assistance/` | AI safety assistant route, controller, Gemini service, and contributor credit (Laxmirathod27) |
 | `../middleware/` | JWT auth, request logging, body/path validation |
 | `../models/` | Mongoose models and model-level constraints |
 | `../services/` | PIN verification, simulated notifications, safety-timer expiry |
@@ -202,11 +203,12 @@ The production template intentionally fails until its placeholder `JWT_SECRET` i
 - Human-readable contract: [`API.md`](./API.md)
 - Machine-readable contract: [`openapi.yaml`](./openapi.yaml)
 
-The OpenAPI document covers 18 paths and 26 operations.
+The OpenAPI document covers 19 paths and 27 operations.
 
 | Route group | Authentication | Notes |
 | --- | --- | --- |
 | `GET /api/health` | Public | Liveness only. |
+| `POST /api/ai/assistant` | Bearer JWT | Safety assistant via Gemini; requires `GEMINI_API_KEY`; rate limited. |
 | `/api/auth/register`, `/api/auth/login` | Public | Login returns the Bearer JWT. |
 | `GET/PATCH /api/auth/me` | Bearer JWT | Safe profile only. |
 | `/api/contacts` | Bearer JWT | Ownership failures return `404`. |

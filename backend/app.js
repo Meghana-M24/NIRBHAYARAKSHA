@@ -17,6 +17,7 @@ import pinRoutes from './routes/pin.routes.js';
 import sosRoutes from './routes/sos.routes.js';
 import safetyTimerRoutes from './routes/safetyTimer.routes.js';
 import locationRoutes from './routes/location.routes.js';
+import aiRoutes from './ai assistance/ai.routes.js';
 
 const app = express();
 
@@ -89,11 +90,23 @@ const publicShareLimiter = rateLimit({
   },
 });
 
+const aiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many AI assistant requests, please try again later',
+  },
+});
+
 app.use('/api', apiLimiter);
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/register', authLimiter);
 app.use('/api/pin/verify', pinLimiter);
 app.use('/api/location/share', publicShareLimiter);
+app.use('/api/ai/assistant', aiLimiter);
 
 app.use(
   express.json({
@@ -108,6 +121,7 @@ app.use('/api/pin', pinRoutes);
 app.use('/api/sos', sosRoutes);
 app.use('/api/safety-timer', safetyTimerRoutes);
 app.use('/api/location', locationRoutes);
+app.use('/api/ai', aiRoutes);
 
 app.use((req, res) => {
   res.status(404).json({

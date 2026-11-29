@@ -1261,7 +1261,57 @@ Errors:
 
 ---
 
-## 14. Security behavior
+## 14. AI assistant routes
+
+### `POST /api/ai/assistant`
+
+Protected. Requires a Bearer JWT and is limited to 20 requests per 15 minutes. The endpoint sends a short question to Google Gemini and returns brief safety guidance. It does **not** contact trusted contacts, send SMS, access location, or store the conversation.
+
+The server must have `GEMINI_API_KEY` configured. If it is missing, the endpoint returns `503`.
+
+Request:
+
+```json
+{
+  "message": "What should I do if I feel unsafe walking home?"
+}
+```
+
+`message` is required, cannot be empty, and must be at most 1000 characters. Do not send passwords, PINs, exact addresses, or other sensitive personal data.
+
+Response `200`:
+
+```json
+{
+  "success": true,
+  "data": {
+    "provider": "gemini",
+    "reply": "Move to a well-lit public place and contact someone you trust."
+  }
+}
+```
+
+Error responses:
+
+| Status | Meaning |
+| --- | --- |
+| `400` | Missing/empty message or message too long |
+| `401` | Missing or invalid JWT |
+| `429` | AI rate limit exceeded |
+| `500` | Unexpected server error |
+| `502` | Gemini request failed |
+| `503` | Gemini is not configured on this server |
+| `504` | Gemini request timed out |
+
+Security notes:
+
+- The Gemini API key is read from `GEMINI_API_KEY` and sent in a request header. It is never returned by the API or written to logs.
+- The system prompt tells the assistant not to request or repeat passwords, PINs, or exact addresses.
+- The assistant is informational only and cannot perform SOS actions.
+
+---
+
+## 15. Security behavior
 
 ### Security headers
 
@@ -1359,9 +1409,10 @@ The real JWT secret is never printed.
 
 ---
 
-## 15. Current limitations
+## 16. Current limitations
 
 - Notifications are simulated only. Real SMS delivery is not implemented.
+- The AI assistant is informational only. It is not an emergency service and cannot perform SOS actions.
 - Automated integration tests are not currently present because they require MongoDB.
 - Rate limits use in-memory storage.
 - Structured logs are available, but there is no metrics endpoint or log aggregation.
@@ -1372,7 +1423,7 @@ The real JWT secret is never printed.
 
 ---
 
-## 16. Quick integration checklist
+## 17. Quick integration checklist
 
 1. Start the backend with valid environment variables and a reachable MongoDB instance.
 2. Call `GET /api/health` to confirm the service is running.
@@ -1387,7 +1438,7 @@ The real JWT secret is never printed.
 
 ---
 
-## 17. Related documents
+## 18. Related documents
 
 - Backend handoff: [`HANDOFF.md`](./HANDOFF.md)
 - OpenAPI specification: [`openapi.yaml`](./openapi.yaml)

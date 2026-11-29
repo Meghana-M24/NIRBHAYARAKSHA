@@ -13,6 +13,8 @@ try {
   console.log(`- CORS origins: ${config.corsOrigins.length}`);
   console.log(`- TRUST_PROXY: ${config.trustProxy}`);
   console.log(`- LOG_LEVEL: ${config.logLevel}`);
+  console.log(`- GEMINI configured: ${config.hasGemini ? 'yes' : 'no'}`);
+  console.log(`- GEMINI_MODEL: ${config.geminiModel}`);
 
   for (const origin of config.corsOrigins) {
     console.log(`  - ${origin}`);
