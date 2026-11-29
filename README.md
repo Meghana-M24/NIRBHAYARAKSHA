@@ -1,16 +1,35 @@
-# React + Vite
+# NIRBHAYARAKSHA
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Women’s safety web app (React + Vite frontend, Node/Express backend, MongoDB).
 
-Currently, two official plugins are available:
+## Frontend (repo root)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Install: `npm ci`
+- Dev: `npm run dev`
+- Build: `npm run build`
+- Lint: `npm run lint`
 
-## React Compiler
+### Environment (Vite)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Create a `.env` in the repo root (copy from `.env.example`):
 
-## Expanding the ESLint configuration
+```env
+VITE_API_BASE_URL=http://localhost:5000/api
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Backend
+
+See `backend/README.md` and `backend/ENV.example`. The API base used by the frontend is typically `http://localhost:5000/api`.
+
+## Important notes
+
+- **No real SMS/WhatsApp delivery**: SOS and safety-timer expiry flows create **simulated notification records** only. The UI must not claim real messaging.
+- **Duress PIN**: the backend intentionally does **not** reveal whether a duress PIN was used to the client; duress-specific client behavior is limited by this design.
+- **AI assistant** (`POST /api/ai/assistant`): requires a valid `GEMINI_API_KEY` (and related backend config). Without it the endpoint returns `503`. Do not commit real API keys.
+- **Secrets**: never commit real `JWT_SECRET`, database URIs, or API keys. Use `.env` files locally (gitignored).
+
+## Project layout (high level)
+
+- `src/` — React frontend (integrated with backend APIs in `src/lib/*`)
+- `backend/` — Express API, docs in `backend/docs/`
+- `aftershock-site/`, `presentation/` — separate/unrelated folders (do not mix into app work)
