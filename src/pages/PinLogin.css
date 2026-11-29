@@ -1,0 +1,101 @@
+.pin-login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 25px;
+  box-sizing: border-box;
+  background: linear-gradient(135deg, #fff5fa, #f5efff);
+  font-family: Arial, sans-serif;
+}
+
+.pin-login-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 40px 32px;
+  background: white;
+  border-radius: 20px;
+  box-shadow: 0 8px 30px rgba(100, 60, 120, 0.09);
+  text-align: center;
+}
+
+.pin-login-icon {
+  font-size: 48px;
+  margin-bottom: 18px;
+}
+
+.pin-login-card h1 {
+  color: #82458c;
+  font-size: 27px;
+  margin-bottom: 12px;
+}
+
+.pin-login-card > p {
+  color: #81748a;
+  line-height: 1.6;
+  margin-bottom: 25px;
+}
+
+.pin-login-card input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 15px;
+  border: 1px solid #e3d5e9;
+  border-radius: 10px;
+  outline: none;
+  background: #fffaff;
+  font-size: 20px;
+  letter-spacing: 7px;
+  text-align: center;
+}
+
+.pin-login-card input:focus {
+  border-color: #a36bab;
+}
+
+.pin-login-card form button {
+  width: 100%;
+  padding: 14px;
+  margin-top: 20px;
+  background: #9655a0;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.pin-login-card form button:hover {
+  background: #784083;
+}
+
+.pin-login-message {
+  color: #c04466;
+  font-size: 14px;
+  margin-top: 18px;
+}
+
+.pin-login-back {
+  margin-top: 25px;
+  padding: 10px;
+  border: none;
+  background: transparent;
+  color: #82458c;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.pin-login-back:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+  .pin-login-card {
+    padding: 30px 22px;
+  }
+
+  .pin-login-card h1 {
+    font-size: 24px;
+  }
+}
+

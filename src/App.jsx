@@ -1,4 +1,3 @@
-
 import { Routes, Route, Link } from 'react-router-dom';
 
 import Login from './pages/Login';
@@ -7,6 +6,17 @@ import Dashboard from './pages/Dashboard';
 import Profile from './pages/Profile';
 import TrustedContacts from './pages/TrustedContacts';
 import EmergencySOS from './pages/EmergencySOS';
+import SafetyTimer from './pages/SafetyTimer';
+import SafetyResources from './pages/SafetyResources';
+import FakeCall from './pages/FakeCall';
+import VoiceSOS from './pages/VoiceSOS';
+import LiveLocation from './pages/LiveLocation';
+import SafeRoute from './pages/SafeRoute';
+import CommunitySafetyAlerts from './pages/CommunitySafetyAlerts';
+import DualPinSecurity from './pages/DualPinSecurity';
+import PinLogin from './pages/PinLogin';
+import DiscreetMode from './pages/DiscreetMode';
+import EmergencyEscalation from './pages/EmergencyEscalation';
 
 import './App.css';
 
@@ -50,21 +60,15 @@ function Home() {
         </div>
 
         <div className="nav-actions">
-          <Link to="/login" className="login-btn">
-            Login
-          </Link>
-          <Link to="/signup" className="signup-btn">
-            Sign Up
-          </Link>
+          <Link to="/login" className="login-btn">Login</Link>
+          <Link to="/signup" className="signup-btn">Sign Up</Link>
         </div>
       </nav>
 
       <main>
         <section className="hero" id="home">
           <div className="hero-content">
-            <span className="eyebrow">
-              SAFE. SMART. EMPOWERED.
-            </span>
+            <span className="eyebrow">SAFE. SMART. EMPOWERED.</span>
 
             <h1>
               Your Safety,<br />
@@ -125,7 +129,6 @@ function Home() {
                 <div className={`feature-icon icon-${index}`}>
                   {feature.icon}
                 </div>
-
                 <h3>{feature.title}</h3>
                 <p>{feature.description}</p>
                 <span className="feature-arrow">↗</span>
@@ -166,9 +169,7 @@ function Home() {
 
         <section className="about-section" id="about">
           <div>
-            <span className="eyebrow">
-              ABOUT NIRBHAYARAKSHA
-            </span>
+            <span className="eyebrow">ABOUT NIRBHAYARAKSHA</span>
             <h2>
               Feel confident.<br />
               Move freely.
@@ -208,8 +209,44 @@ function App() {
       <Route path="/signup" element={<Signup />} />
       <Route path="/dashboard" element={<Dashboard />} />
       <Route path="/profile" element={<Profile />} />
+
       <Route path="/trusted-contacts" element={<TrustedContacts />} />
       <Route path="/emergency-sos" element={<EmergencySOS />} />
+      <Route path="/safety-timer" element={<SafetyTimer />} />
+      <Route path="/safety-resources" element={<SafetyResources />} />
+      <Route path="/fake-call" element={<FakeCall />} />
+      <Route path="/voice-sos" element={<VoiceSOS />} />
+      <Route path="/live-location" element={<LiveLocation />} />
+      <Route path="/safe-route" element={<SafeRoute />} />
+
+      <Route
+        path="/community-alerts"
+        element={<CommunitySafetyAlerts />}
+      />
+
+      <Route
+        path="/community-safety-alerts"
+        element={<CommunitySafetyAlerts />}
+      />
+
+      {/* Dual PIN Security */}
+      <Route
+        path="/dual-pin-security"
+        element={<DualPinSecurity />}
+      />
+
+      <Route path="/pin-login" element={<PinLogin />} />
+
+      <Route
+        path="/discreet-mode"
+        element={<DiscreetMode />}
+      />
+
+      {/* Emergency Escalation */}
+      <Route
+        path="/emergency-escalation"
+        element={<EmergencyEscalation />}
+      />
     </Routes>
   );
 }

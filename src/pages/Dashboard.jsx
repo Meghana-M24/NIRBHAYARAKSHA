@@ -1,4 +1,3 @@
-
 import { useNavigate } from 'react-router-dom';
 import './Dashboard.css';
 
@@ -18,9 +17,15 @@ function Dashboard() {
       description: 'Share your real-time location with trusted people.',
       color: 'lavender',
       action: 'Share Location',
-      onClick: () => {
-        alert('Share Location button is working!');
-      },
+      onClick: () => navigate('/live-location'),
+    },
+    {
+      icon: '🗺️',
+      title: 'Safe Route Suggestions',
+      description: 'Plan your journey and explore directions to your destination.',
+      color: 'blue',
+      action: 'Find Safe Route',
+      onClick: () => navigate('/safe-route'),
     },
     {
       icon: '👥',
@@ -36,7 +41,7 @@ function Dashboard() {
       description: 'Set a timer and let your contacts know when to expect you.',
       color: 'peach',
       action: 'Start Timer',
-      onClick: () => alert('Safety Timer feature will be added soon!'),
+      onClick: () => navigate('/safety-timer'),
     },
     {
       icon: '🛡️',
@@ -44,7 +49,39 @@ function Dashboard() {
       description: 'Access important safety information and resources.',
       color: 'blue',
       action: 'Explore',
-      onClick: () => alert('Safety Resources will be added soon!'),
+      onClick: () => navigate('/safety-resources'),
+    },
+    {
+      icon: '📞',
+      title: 'Fake Call',
+      description: 'Simulate an incoming call when you need an excuse to leave.',
+      color: 'lavender',
+      action: 'Try Fake Call',
+      onClick: () => navigate('/fake-call'),
+    },
+    {
+      icon: '🎙️',
+      title: 'Voice-Activated SOS',
+      description: 'Use your voice to begin the emergency SOS process.',
+      color: 'pink',
+      action: 'Try Voice SOS',
+      onClick: () => navigate('/voice-sos'),
+    },
+    {
+      icon: '🚨',
+      title: 'Community Safety Alerts',
+      description: 'Report safety concerns and view community reports.',
+      color: 'peach',
+      action: 'View Community Alerts',
+      onClick: () => navigate('/community-safety-alerts'),
+    },
+    {
+      icon: '🔐',
+      title: 'Dual PIN Security',
+      description: 'Set up a normal PIN and a discreet duress PIN.',
+      color: 'lavender',
+      action: 'Configure PINs',
+      onClick: () => navigate('/dual-pin-security'),
     },
   ];
 

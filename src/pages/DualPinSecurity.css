@@ -1,0 +1,144 @@
+* {
+  box-sizing: border-box;
+}
+
+.dual-pin-page {
+  min-height: 100vh;
+  padding: 40px 20px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(135deg, #fff5fa, #f3edff);
+  font-family: Arial, sans-serif;
+}
+
+.dual-pin-card {
+  width: 100%;
+  max-width: 460px;
+  padding: 38px 35px;
+  background: #ffffff;
+  border-radius: 22px;
+  box-shadow: 0 10px 35px rgba(133, 91, 145, 0.12);
+  text-align: center;
+}
+
+.dual-pin-card h1 {
+  color: #89569a;
+  font-size: 27px;
+  margin-bottom: 12px;
+}
+
+.dual-pin-card > p {
+  color: #8c8192;
+  font-size: 14px;
+  line-height: 1.6;
+  margin-bottom: 28px;
+}
+
+.dual-pin-card form {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+.dual-pin-card label {
+  color: #66566e;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 15px 0 9px;
+}
+
+.dual-pin-card input {
+  width: 100%;
+  padding: 14px 16px;
+  border: 1.5px solid #ead9ed;
+  border-radius: 11px;
+  outline: none;
+  background: #fffafd;
+  color: #51445a;
+  font-size: 16px;
+  letter-spacing: 5px;
+  transition: 0.3s;
+}
+
+.dual-pin-card input:focus {
+  border-color: #b77bc3;
+  box-shadow: 0 0 0 3px rgba(183, 123, 195, 0.13);
+}
+
+.dual-pin-card input::placeholder {
+  color: #b7a9bb;
+  letter-spacing: normal;
+  font-size: 13px;
+}
+
+.dual-pin-card button {
+  width: 100%;
+  padding: 14px;
+  margin-top: 22px;
+  border: none;
+  border-radius: 11px;
+  background: #965fa3;
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.dual-pin-card button:hover {
+  background: #784582;
+  transform: translateY(-2px);
+}
+
+.dual-pin-card .test-pin-button {
+  margin-top: 13px;
+  background: #eee5f8;
+  color: #80518c;
+}
+
+.dual-pin-card .test-pin-button:hover {
+  background: #e2d3f1;
+}
+
+.dual-pin-card .reset-pin-button {
+  margin-top: 12px;
+  background: #fff0f3;
+  color: #b45e78;
+}
+
+.dual-pin-card .reset-pin-button:hover {
+  background: #f9dfe7;
+}
+
+.dual-pin-card .pin-message {
+  margin: 18px 0 0;
+  color: #80518c;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.dual-pin-card .pin-note {
+  margin: 24px 0 0;
+  padding: 12px;
+  background: #fff6fa;
+  border-radius: 10px;
+  color: #927f96;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+@media (max-width: 500px) {
+  .dual-pin-page {
+    padding: 25px 15px;
+  }
+
+  .dual-pin-card {
+    padding: 30px 22px;
+  }
+
+  .dual-pin-card h1 {
+    font-size: 23px;
+  }
+}
+
