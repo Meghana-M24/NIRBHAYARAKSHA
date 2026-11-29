@@ -1,14 +1,45 @@
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+
+import { getCurrentUser, logout } from '../lib/auth';
 import './Dashboard.css';
 
 function Dashboard() {
   const navigate = useNavigate();
 
-  const loggedInUser = JSON.parse(
-    localStorage.getItem('loggedInUser') || '{}'
-  );
+  const [userName, setUserName] = useState('User');
+  const [loadError, setLoadError] = useState('');
 
-  const userName = loggedInUser.name || 'User';
+  useEffect(() => {
+    let active = true;
+
+    getCurrentUser()
+      .then((user) => {
+        if (!active) return;
+
+        if (!user) {
+          navigate('/login');
+          return;
+        }
+
+        setUserName(user.name || 'User');
+      })
+      .catch((error) => {
+        if (!active) return;
+
+        if (error.status === 401) {
+          logout();
+          navigate('/login');
+          return;
+        }
+
+        setLoadError('Could not load your profile. Please try again later.');
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [navigate]);
 
   const features = [
     {
@@ -68,6 +99,14 @@ function Dashboard() {
       onClick: () => navigate('/voice-sos'),
     },
     {
+      icon: '🤖',
+      title: 'AI Safety Assistant',
+      description: 'Ask general safety questions and get guidance (not for emergencies).',
+      color: 'blue',
+      action: 'Open Assistant',
+      onClick: () => navigate('/ai-assistant'),
+    },
+    {
       icon: '🚨',
       title: 'Community Safety Alerts',
       description: 'Report safety concerns and view community reports.',
@@ -86,7 +125,7 @@ function Dashboard() {
   ];
 
   function handleLogout() {
-    localStorage.removeItem('loggedInUser');
+    logout();
     navigate('/login');
   }
 
@@ -123,6 +162,10 @@ function Dashboard() {
             <p className="welcome-label">
               YOUR PERSONAL SAFETY SPACE
             </p>
+
+            {loadError && (
+              <p className="welcome-description">{loadError}</p>
+            )}
 
             <h1>
               Welcome back, {userName}! 💜

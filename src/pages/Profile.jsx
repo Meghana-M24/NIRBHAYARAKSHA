@@ -1,23 +1,62 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+
+import { getCurrentUser, logout, updateProfile } from '../lib/auth';
 import './Profile.css';
 
 function Profile() {
   const navigate = useNavigate();
 
-  const savedUser = JSON.parse(
-    localStorage.getItem('loggedInUser') || '{}'
-  );
-
   const [profile, setProfile] = useState({
-    name: savedUser.name || '',
-    email: savedUser.email || '',
-    phone: savedUser.phone || '',
-    address: savedUser.address || '',
-    emergencyInfo: savedUser.emergencyInfo || '',
+    name: '',
+    email: '',
+    phone: '',
+    address: '',
+    emergencyInfo: '',
   });
 
   const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+
+    getCurrentUser()
+      .then((user) => {
+        if (!active) return;
+
+        if (!user) {
+          navigate('/login');
+          return;
+        }
+
+        setProfile({
+          name: user.name || '',
+          email: user.email || '',
+          phone: user.phone || '',
+          address: user.address || '',
+          emergencyInfo: user.emergencyInfo || '',
+        });
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!active) return;
+
+        if (err.status === 401) {
+          logout();
+          navigate('/login');
+          return;
+        }
+
+        setError('Could not load your profile. Please try again later.');
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [navigate]);
 
   function handleChange(e) {
     setProfile({
@@ -26,37 +65,34 @@ function Profile() {
     });
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
+    setMessage('');
+    setError('');
 
-    const updatedUser = {
-      ...savedUser,
-      ...profile,
-    };
+    try {
+      const user = await updateProfile({
+        name: profile.name,
+        phone: profile.phone,
+        address: profile.address,
+        emergencyInfo: profile.emergencyInfo,
+      });
 
-    localStorage.setItem(
-      'loggedInUser',
-      JSON.stringify(updatedUser)
-    );
-
-    // Also update the registered user's profile details
-    const users = JSON.parse(
-      localStorage.getItem('users') || '[]'
-    );
-
-    const updatedUsers = users.map(user =>
-      user.email === savedUser.email
-        ? { ...user, ...profile }
-        : user
-    );
-
-    localStorage.setItem('users', JSON.stringify(updatedUsers));
-
-    setMessage('Profile updated successfully! 💜');
+      setProfile((current) => ({
+        ...current,
+        name: user.name || '',
+        phone: user.phone || '',
+        address: user.address || '',
+        emergencyInfo: user.emergencyInfo || '',
+      }));
+      setMessage('Profile updated successfully! 💜');
+    } catch (err) {
+      setError(err.message || 'Unable to update your profile.');
+    }
   }
 
   function handleLogout() {
-    localStorage.removeItem('loggedInUser');
+    logout();
     navigate('/login');
   }
 
@@ -147,10 +183,11 @@ function Profile() {
               />
             </div>
 
-            <button type="submit" className="save-profile">
-              Save Changes
+            <button type="submit" className="save-profile" disabled={loading}>
+              {loading ? 'Loading…' : 'Save Changes'}
             </button>
 
+            {error && <p className="profile-message">{error}</p>}
             {message && (
               <p className="profile-message">{message}</p>
             )}

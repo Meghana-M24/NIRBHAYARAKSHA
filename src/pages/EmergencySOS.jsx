@@ -1,5 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+
+import { listContacts } from '../lib/contacts';
+import { triggerSos } from '../lib/sos';
 import './EmergencySOS.css';
 
 function EmergencySOS() {
@@ -9,51 +12,87 @@ function EmergencySOS() {
   const [sosActive, setSosActive] = useState(false);
   const [countdown, setCountdown] = useState(5);
   const [sosCompleted, setSosCompleted] = useState(false);
-
-  const [contacts] = useState(() => {
-    try {
-      const saved = localStorage.getItem('trustedContacts');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [pin, setPin] = useState('');
+  const [message, setMessage] = useState('');
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [contacts, setContacts] = useState([]);
 
   useEffect(() => {
-    if (!sosActive || countdown === 0) return;
+    let active = true;
 
-    const timer = setTimeout(() => {
-      setCountdown(prev => prev - 1);
+    listContacts()
+      .then((items) => {
+        if (active) setContacts(items);
+      })
+      .catch((err) => {
+        if (active) setError(err.message || 'Unable to load contacts.');
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!sosActive || countdown <= 0) return undefined;
+
+    const timer = setTimeout(async () => {
+      if (countdown === 1) {
+        setSosActive(false);
+        setSubmitting(true);
+        setError('');
+
+        try {
+          const data = await triggerSos({ pin, message: message.trim() });
+          setResult(data);
+          setSosCompleted(true);
+        } catch (err) {
+          setError(err.message || 'Unable to trigger SOS. Please try again.');
+        } finally {
+          setSubmitting(false);
+          setPin('');
+          setMessage('');
+        }
+
+        return;
+      }
+
+      setCountdown((value) => value - 1);
     }, 1000);
 
     return () => clearTimeout(timer);
-  }, [sosActive, countdown]);
+  }, [sosActive, countdown, pin, message]);
 
-  useEffect(() => {
-    if (sosActive && countdown === 0) {
-      setSosActive(false);
-      setSosCompleted(true);
+  function activateSOS() {
+    if (!/^\d{4}$/.test(pin)) {
+      setError('Enter your 4-digit PIN to confirm the SOS.');
+      return;
     }
-  }, [sosActive, countdown]);
 
-  const activateSOS = () => {
+    setError('');
+    setResult(null);
     setShowConfirmation(false);
     setSosCompleted(false);
     setCountdown(5);
     setSosActive(true);
-  };
+  }
 
-  const cancelSOS = () => {
+  function cancelSOS() {
     setShowConfirmation(false);
     setSosActive(false);
     setSosCompleted(false);
     setCountdown(5);
-  };
+    setResult(null);
+    setError('');
+    setPin('');
+    setMessage('');
+  }
 
   return (
     <div className="sos-page">
 
-      {/* NAVBAR */}
       <nav className="sos-navbar">
         <h2>NIRBHAYARAKSHA</h2>
 
@@ -64,7 +103,6 @@ function EmergencySOS() {
 
       <main className="sos-container">
 
-        {/* HEADER */}
         <div className="sos-heading">
           <span className="sos-tag">YOUR SAFETY MATTERS</span>
 
@@ -76,14 +114,13 @@ function EmergencySOS() {
           </p>
         </div>
 
-        {/* SOS BUTTON */}
         <div className="sos-action-area">
 
           <div className="sos-circle">
             <button
               className="sos-main-button"
               onClick={() => setShowConfirmation(true)}
-              disabled={sosActive || sosCompleted}
+              disabled={sosActive || sosCompleted || submitting}
             >
               <strong>SOS</strong>
               <span>EMERGENCY</span>
@@ -96,21 +133,42 @@ function EmergencySOS() {
 
         </div>
 
-        {/* CONFIRMATION */}
         {showConfirmation && (
           <div className="sos-alert sos-confirmation">
 
             <h2>Are you sure?</h2>
 
             <p>
-              You are about to activate Emergency SOS.
-              A 5-second countdown will begin after confirmation.
+              Confirm with your 4-digit PIN. A 5-second countdown
+              will begin, then the SOS event will be recorded.
             </p>
+
+            <input
+              type="password"
+              inputMode="numeric"
+              maxLength="4"
+              placeholder="Enter your PIN"
+              value={pin}
+              onChange={(e) => {
+                setPin(e.target.value.replace(/\D/g, ''));
+                setError('');
+              }}
+              required
+            />
+
+            <textarea
+              maxLength="500"
+              rows="2"
+              placeholder="Optional message for your contacts"
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+            />
 
             <div className="sos-actions">
               <button
                 className="sos-confirm-button"
                 onClick={activateSOS}
+                disabled={!/^\d{4}$/.test(pin)}
               >
                 Yes, Activate SOS
               </button>
@@ -126,7 +184,6 @@ function EmergencySOS() {
           </div>
         )}
 
-        {/* COUNTDOWN */}
         {sosActive && (
           <div className="sos-alert sos-countdown">
 
@@ -151,16 +208,32 @@ function EmergencySOS() {
           </div>
         )}
 
-        {/* COMPLETED */}
-        {sosCompleted && (
+        {submitting && (
+          <div className="sos-alert">
+            <p>Recording the SOS event…</p>
+          </div>
+        )}
+
+        {error && (
+          <div className="sos-alert">
+            <p>{error}</p>
+          </div>
+        )}
+
+        {sosCompleted && result && (
           <div className="sos-alert sos-completed">
 
-            <h2>Countdown completed</h2>
+            <h2>SOS recorded</h2>
 
             <p>
-              The frontend countdown has finished.
-              No emergency alert has been sent yet.
-              Backend integration is required to notify your contacts.
+              Event status: {result.event?.status}. Contacts notified:{' '}
+              {result.event?.contactCount ?? 0}.
+            </p>
+
+            <p className="sos-note">
+              Notifications are simulated records only. No real SMS or
+              WhatsApp message was sent. Simulated records created:{' '}
+              {result.notifications?.count ?? 0}.
             </p>
 
             <button
@@ -173,7 +246,6 @@ function EmergencySOS() {
           </div>
         )}
 
-        {/* CONTACTS */}
         <section className="sos-contacts">
 
           <div className="sos-section-heading">
@@ -206,9 +278,9 @@ function EmergencySOS() {
 
             <div className="sos-contact-list">
 
-              {contacts.map((contact, index) => (
+              {contacts.map((contact) => (
 
-                <div className="sos-contact-card" key={index}>
+                <div className="sos-contact-card" key={contact._id}>
 
                   <div className="sos-contact-avatar">
                     {contact.name?.charAt(0).toUpperCase() || '?'}
@@ -237,7 +309,6 @@ function EmergencySOS() {
 
         </section>
 
-        {/* INFORMATION */}
         <section className="sos-info">
 
           <h3>When should you use SOS?</h3>
@@ -250,9 +321,9 @@ function EmergencySOS() {
           </p>
 
           <p className="sos-note">
-            Note: This version is a frontend demonstration.
-            Emergency notifications are not yet connected.
-            For immediate danger in India, call 112.
+            Note: SOS events and notifications are stored as simulated
+            records only. No real SMS is sent. For immediate danger in
+            India, call 112.
           </p>
 
         </section>
@@ -263,4 +334,3 @@ function EmergencySOS() {
 }
 
 export default EmergencySOS;
-
