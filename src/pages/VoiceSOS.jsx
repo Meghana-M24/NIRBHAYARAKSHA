@@ -7,12 +7,20 @@ function VoiceSOS() {
   const navigate = useNavigate();
 
   const [listening, setListening] = useState(false);
-  const [message, setMessage] = useState(
-    'Press the microphone and say your safety command.'
-  );
-  const [detected, setDetected] = useState(false);
+  const [message, setMessage] = useState(() => {
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      return 'Voice recognition is not supported in this browser. Try Google Chrome.';
+    }
+    return 'Press the microphone and say your safety command.';
+  });
   const [countdown, setCountdown] = useState(null);
-  const [status, setStatus] = useState('idle');
+  const [status, setStatus] = useState(() => {
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+    return SpeechRecognition ? 'idle' : 'unsupported';
+  });
 
   const recognitionRef = useRef(null);
   const countdownRef = useRef(null);
@@ -22,11 +30,7 @@ function VoiceSOS() {
       window.SpeechRecognition || window.webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
-      setMessage(
-        'Voice recognition is not supported in this browser. Try Google Chrome.'
-      );
-      setStatus('unsupported');
-      return;
+      return undefined;
     }
 
     const recognition = new SpeechRecognition();
@@ -52,7 +56,6 @@ function VoiceSOS() {
       setListening(false);
 
       if (commandFound) {
-        setDetected(true);
         setStatus('detected');
         setMessage(`Command detected: "${spokenText}"`);
       } else {
@@ -91,7 +94,6 @@ function VoiceSOS() {
       return;
     }
 
-    setDetected(false);
     setStatus('listening');
     setMessage('Listening... Say "Help me" or "Nirbhaya SOS".');
 
@@ -115,7 +117,6 @@ function VoiceSOS() {
   }
 
   function startCountdown() {
-    setDetected(false);
     setStatus('countdown');
     setCountdown(5);
     setMessage('SOS activation is starting. Cancel if this was accidental.');
@@ -142,7 +143,6 @@ function VoiceSOS() {
     }
 
     setCountdown(null);
-    setDetected(false);
     setStatus('idle');
     setMessage('SOS activation cancelled.');
   }

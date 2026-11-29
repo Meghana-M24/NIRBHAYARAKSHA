@@ -1,24 +1,18 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './EmergencyEscalation.css';
 
 function EmergencyEscalation() {
   const navigate = useNavigate();
-  const [alert, setAlert] = useState(null);
-
-  useEffect(() => {
-    const savedAlert = localStorage.getItem(
-      'pendingEmergencyEscalation'
-    );
-
-    if (savedAlert) {
-      try {
-        setAlert(JSON.parse(savedAlert));
-      } catch {
-        setAlert(null);
-      }
+  const [alert] = useState(() => {
+    const savedAlert = localStorage.getItem('pendingEmergencyEscalation');
+    if (!savedAlert) return null;
+    try {
+      return JSON.parse(savedAlert);
+    } catch {
+      return null;
     }
-  }, []);
+  });
 
   if (!alert) {
     return (

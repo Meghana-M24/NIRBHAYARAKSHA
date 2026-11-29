@@ -13,6 +13,7 @@ import VoiceSOS from './pages/VoiceSOS';
 import LiveLocation from './pages/LiveLocation';
 import SafeRoute from './pages/SafeRoute';
 import CommunitySafetyAlerts from './pages/CommunitySafetyAlerts';
+import AiAssistant from './pages/AiAssistant';
 
 import './App.css';
 
@@ -264,6 +265,7 @@ function App() {
         path="/community-safety-alerts"
         element={<CommunitySafetyAlerts />}
       />
+      <Route path="/ai-assistant" element={<AiAssistant />} />
     </Routes>
   );
 }

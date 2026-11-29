@@ -1,61 +1,84 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+
+import { getCurrentUser } from '../lib/auth';
+import { setupPin } from '../lib/pin';
 import './DualPinSecurity.css';
 
 function DualPinSecurity() {
   const navigate = useNavigate();
 
+  const [password, setPassword] = useState('');
   const [normalPin, setNormalPin] = useState('');
   const [duressPin, setDuressPin] = useState('');
   const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
   const [isConfigured, setIsConfigured] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const savedNormalPin = localStorage.getItem('normalPin');
-    const savedDuressPin = localStorage.getItem('duressPin');
+    let active = true;
 
-    if (savedNormalPin && savedDuressPin) {
-      setIsConfigured(true);
-    }
-  }, []);
+    getCurrentUser()
+      .then((user) => {
+        if (!active) return;
 
-  const handleSave = (e) => {
+        if (!user) {
+          navigate('/login');
+          return;
+        }
+
+        setIsConfigured(Boolean(user.pinConfigured));
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!active) return;
+
+        if (err.status === 401) {
+          navigate('/login');
+          return;
+        }
+
+        setError('Could not load your PIN status. Please try again.');
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [navigate]);
+
+  async function handleSave(e) {
     e.preventDefault();
+    setMessage('');
+    setError('');
 
-    if (normalPin.length !== 4 || duressPin.length !== 4) {
-      setMessage('Both PINs must contain exactly 4 digits.');
+    if (!/^\d{4}$/.test(normalPin) || !/^\d{4}$/.test(duressPin)) {
+      setError('Both PINs must contain exactly 4 digits.');
       return;
     }
 
     if (normalPin === duressPin) {
-      setMessage('Normal PIN and Duress PIN must be different.');
+      setError('Normal PIN and Duress PIN must be different.');
       return;
     }
 
-    localStorage.setItem('normalPin', normalPin);
-    localStorage.setItem('duressPin', duressPin);
+    if (!password) {
+      setError('Enter your account password to set your PINs.');
+      return;
+    }
 
-    setIsConfigured(true);
-    setNormalPin('');
-    setDuressPin('');
-    setMessage('Your security PINs have been saved successfully!');
-  };
-
-  const handleReset = () => {
-    const confirmReset = window.confirm(
-      'Are you sure you want to reset your security PINs?'
-    );
-
-    if (confirmReset) {
-      localStorage.removeItem('normalPin');
-      localStorage.removeItem('duressPin');
-
-      setIsConfigured(false);
+    try {
+      await setupPin({ password, pin: normalPin, duressPin });
+      setIsConfigured(true);
+      setPassword('');
       setNormalPin('');
       setDuressPin('');
-      setMessage('Your PIN settings have been reset.');
+      setMessage('Your security PINs have been saved securely.');
+    } catch (err) {
+      setError(err.message || 'Unable to save your PINs. Please try again.');
     }
-  };
+  }
 
   return (
     <div className="dual-pin-page">
@@ -67,6 +90,7 @@ function DualPinSecurity() {
 
         <p>
           Protect your account with two different security PINs.
+          The backend stores only hashed versions.
         </p>
 
         {isConfigured ? (
@@ -77,7 +101,7 @@ function DualPinSecurity() {
             <h2>PINs Configured Successfully!</h2>
 
             <p>
-              Your Normal PIN and Duress PIN are saved.
+              Your Normal PIN and Duress PIN are set on the server.
               You don't need to configure them again.
             </p>
 
@@ -88,17 +112,19 @@ function DualPinSecurity() {
               Test PIN Login →
             </button>
 
-            <button
-              type="button"
-              className="reset-pin-button"
-              onClick={handleReset}
-            >
-              Reset PIN Settings
-            </button>
-
           </div>
         ) : (
           <form onSubmit={handleSave}>
+
+            <label>Account Password</label>
+
+            <input
+              type="password"
+              placeholder="Enter your account password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
 
             <label>Normal PIN</label>
 
@@ -128,21 +154,19 @@ function DualPinSecurity() {
               required
             />
 
-            <button type="submit">
-              Save PINs
+            <button type="submit" disabled={loading}>
+              {loading ? 'Loading…' : 'Save PINs'}
             </button>
 
           </form>
         )}
 
-        {message && (
-          <p className="pin-message">{message}</p>
-        )}
+        {error && <p className="pin-message">{error}</p>}
+        {message && <p className="pin-message">{message}</p>}
 
         <p className="pin-note">
-          Frontend demonstration only. PINs are stored in
-          browser localStorage and are not encrypted.
-          Do not use real PINs.
+          PINs are never stored in plain text in the browser. A duress PIN
+          verification succeeds silently and does not reveal which PIN was used.
         </p>
 
       </div>
@@ -151,4 +175,3 @@ function DualPinSecurity() {
 }
 
 export default DualPinSecurity;
-

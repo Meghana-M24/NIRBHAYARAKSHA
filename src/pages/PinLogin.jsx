@@ -1,6 +1,7 @@
-
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+
+import { verifyPin } from '../lib/pin';
 import './PinLogin.css';
 
 function PinLogin() {
@@ -8,89 +9,34 @@ function PinLogin() {
 
   const [pin, setPin] = useState('');
   const [message, setMessage] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  async function handleSubmit(e) {
     e.preventDefault();
+    setMessage('');
+    setLoading(true);
 
-    const normalPin = localStorage.getItem('normalPin');
-    const duressPin = localStorage.getItem('duressPin');
-
-    if (!normalPin || !duressPin) {
-      setMessage('Please configure your security PINs first.');
-      return;
-    }
-
-    if (pin === normalPin) {
+    try {
+      await verifyPin(pin);
       navigate('/dashboard');
-      return;
-    }
+    } catch (err) {
+      const remaining = err.data?.attemptsRemaining;
 
-    if (pin === duressPin) {
-      try {
-        // Get saved trusted contacts
-        const savedContacts = JSON.parse(
-          localStorage.getItem('trustedContacts') || '[]'
-        );
-
-        // Prepare emergency escalation record
-        const emergencyRecord = {
-          id: Date.now().toString(),
-          type: 'DURESS_PIN_ALERT',
-          triggeredAt: new Date().toISOString(),
-
-          status: 'PREPARED',
-          deliveryStatus: 'PENDING_BACKEND_INTEGRATION',
-
-          message:
-            'Emergency alert: A Duress PIN has been entered. Please contact the user and check their safety.',
-
-          channels: {
-            sms: 'PENDING',
-            whatsapp: 'PENDING'
-          },
-
-          contacts: savedContacts.map((contact) => ({
-            name: contact.name,
-            phone: contact.phone,
-            relationship: contact.relationship
-          })),
-
-          location: null
-        };
-
-        // Save latest emergency record
-        localStorage.setItem(
-          'pendingEmergencyEscalation',
-          JSON.stringify(emergencyRecord)
-        );
-
-        // Save escalation history
-        const savedHistory = JSON.parse(
-          localStorage.getItem('emergencyEscalationHistory') || '[]'
-        );
-
-        savedHistory.unshift(emergencyRecord);
-
-        localStorage.setItem(
-          'emergencyEscalationHistory',
-          JSON.stringify(savedHistory)
-        );
-
-        // Open Discreet Mode
-        navigate('/discreet-mode');
-
-      } catch (error) {
-        setMessage(
-          'Unable to prepare emergency alert. Please check your saved contacts.'
-        );
+      if (err.status === 423) {
+        setMessage('PIN is locked. Please try again later.');
+      } else if (err.status === 400) {
+        setMessage('Please configure your security PINs first.');
+      } else if (remaining) {
+        setMessage(`Incorrect PIN. ${remaining} attempts remaining.`);
+      } else {
+        setMessage(err.message || 'Unable to verify your PIN.');
       }
 
-      return;
+      setPin('');
+    } finally {
+      setLoading(false);
     }
-
-    setMessage('Incorrect PIN. Please try again.');
-    setPin('');
-  };
+  }
 
   return (
     <div className="pin-login-page">
@@ -118,8 +64,8 @@ function PinLogin() {
             required
           />
 
-          <button type="submit">
-            Continue →
+          <button type="submit" disabled={loading}>
+            {loading ? 'Checking…' : 'Continue →'}
           </button>
 
         </form>
@@ -143,4 +89,3 @@ function PinLogin() {
 }
 
 export default PinLogin;
-

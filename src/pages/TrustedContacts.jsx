@@ -1,81 +1,108 @@
-import React, { useState, useEffect } from "react";
-import "./TrustedContacts.css";
+import { useEffect, useState } from 'react';
+
+import {
+  createContact,
+  deleteContact,
+  listContacts,
+  updateContact,
+} from '../lib/contacts';
+import './TrustedContacts.css';
+
+const EMPTY_FORM = {
+  name: '',
+  phone: '',
+  relationship: '',
+};
 
 function TrustedContacts() {
+  const [contacts, setContacts] = useState([]);
+  const [formData, setFormData] = useState(EMPTY_FORM);
+  const [editId, setEditId] = useState(null);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
 
-  // Load saved contacts from localStorage
-  const [contacts, setContacts] = useState(() => {
-    const savedContacts = localStorage.getItem("trustedContacts");
-    return savedContacts ? JSON.parse(savedContacts) : [];
-  });
-
-  const [formData, setFormData] = useState({
-    name: "",
-    phone: "",
-    relationship: "",
-  });
-
-  const [editIndex, setEditIndex] = useState(null);
-
-  // Save contacts whenever the list changes
   useEffect(() => {
-    localStorage.setItem("trustedContacts", JSON.stringify(contacts));
-  }, [contacts]);
+    let active = true;
 
-  // Handle input changes
-  const handleChange = (e) => {
+    listContacts()
+      .then((items) => {
+        if (!active) return;
+        setContacts(items);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err.message || 'Unable to load your contacts.');
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  function handleChange(e) {
     setFormData({
       ...formData,
       [e.target.name]: e.target.value,
     });
-  };
+  }
 
-  // Add or update contact
-  const handleSubmit = (e) => {
+  async function handleSubmit(e) {
     e.preventDefault();
+    setMessage('');
+    setError('');
 
-    if (editIndex !== null) {
-      const updatedContacts = [...contacts];
-      updatedContacts[editIndex] = formData;
+    try {
+      if (editId) {
+        const updated = await updateContact(editId, formData);
+        setContacts((current) =>
+          current.map((contact) =>
+            contact._id === editId ? updated : contact
+          )
+        );
+        setMessage('Contact updated successfully.');
+      } else {
+        const created = await createContact(formData);
+        setContacts((current) => [...current, created]);
+        setMessage('Contact added successfully.');
+      }
 
-      setContacts(updatedContacts);
-      setEditIndex(null);
-    } else {
-      setContacts([...contacts, formData]);
+      setEditId(null);
+      setFormData(EMPTY_FORM);
+    } catch (err) {
+      setError(err.message || 'Unable to save this contact.');
     }
+  }
 
+  function handleEdit(contact) {
+    setEditId(contact._id);
     setFormData({
-      name: "",
-      phone: "",
-      relationship: "",
+      name: contact.name || '',
+      phone: contact.phone || '',
+      relationship: contact.relationship || '',
     });
-  };
+  }
 
-  // Edit contact
-  const handleEdit = (index) => {
-    setFormData({ ...contacts[index] });
-    setEditIndex(index);
-  };
+  async function handleDelete(id) {
+    setMessage('');
+    setError('');
 
-  // Delete contact
-  const handleDelete = (index) => {
-    const updatedContacts = contacts.filter(
-      (_, i) => i !== index
-    );
+    try {
+      await deleteContact(id);
+      setContacts((current) => current.filter((c) => c._id !== id));
 
-    setContacts(updatedContacts);
+      if (editId === id) {
+        setEditId(null);
+        setFormData(EMPTY_FORM);
+      }
 
-    if (editIndex === index) {
-      setEditIndex(null);
-      setFormData({
-        name: "",
-        phone: "",
-        relationship: "",
-      });
-    } else if (editIndex !== null && editIndex > index) {
-      setEditIndex(editIndex - 1);
+      setMessage('Contact removed.');
+    } catch (err) {
+      setError(err.message || 'Unable to delete this contact.');
     }
-  };
+  }
 
   return (
     <div className="trusted-page">
@@ -91,13 +118,10 @@ function TrustedContacts() {
 
         <div className="trusted-content">
 
-          {/* ADD CONTACT FORM */}
           <div className="contact-form-card">
 
             <h2>
-              {editIndex !== null
-                ? "Edit Contact"
-                : "Add New Contact"}
+              {editId ? 'Edit Contact' : 'Add New Contact'}
             </h2>
 
             <form onSubmit={handleSubmit}>
@@ -116,7 +140,7 @@ function TrustedContacts() {
               <input
                 type="tel"
                 name="phone"
-                placeholder="Enter phone number"
+                placeholder="Enter 10-digit phone number"
                 value={formData.phone}
                 onChange={handleChange}
                 pattern="[0-9]{10}"
@@ -143,15 +167,12 @@ function TrustedContacts() {
                 type="submit"
                 className="save-contact-btn"
               >
-                {editIndex !== null
-                  ? "Update Contact"
-                  : "Save Contact"}
+                {editId ? 'Update Contact' : 'Save Contact'}
               </button>
 
             </form>
           </div>
 
-          {/* DISPLAY CONTACTS */}
           <div className="contacts-list-card">
 
             <h2>My Emergency Circle</h2>
@@ -160,7 +181,12 @@ function TrustedContacts() {
               People who matter when every second counts.
             </p>
 
-            {contacts.length === 0 ? (
+            {error && <p className="contacts-subtitle">{error}</p>}
+            {message && <p className="contacts-subtitle">{message}</p>}
+
+            {loading ? (
+              <p className="contacts-subtitle">Loading contacts…</p>
+            ) : contacts.length === 0 ? (
 
               <div className="empty-contacts">
                 <div className="empty-icon">♡</div>
@@ -175,9 +201,9 @@ function TrustedContacts() {
 
               <div className="contacts-list">
 
-                {contacts.map((contact, index) => (
+                {contacts.map((contact) => (
 
-                  <div className="contact-item" key={index}>
+                  <div className="contact-item" key={contact._id}>
 
                     <div className="contact-avatar">
                       {contact.name.charAt(0).toUpperCase()}
@@ -193,14 +219,14 @@ function TrustedContacts() {
 
                       <button
                         type="button"
-                        onClick={() => handleEdit(index)}
+                        onClick={() => handleEdit(contact)}
                       >
                         Edit
                       </button>
 
                       <button
                         type="button"
-                        onClick={() => handleDelete(index)}
+                        onClick={() => handleDelete(contact._id)}
                       >
                         Delete
                       </button>
@@ -224,4 +250,3 @@ function TrustedContacts() {
 }
 
 export default TrustedContacts;
-

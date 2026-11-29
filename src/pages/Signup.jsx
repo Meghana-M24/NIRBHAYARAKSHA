@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
+import { register } from '../lib/auth';
+
 function Signup() {
   const navigate = useNavigate();
 
@@ -12,6 +14,7 @@ function Signup() {
   });
 
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
   function handleChange(e) {
     setFormData({
@@ -20,7 +23,7 @@ function Signup() {
     });
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     setError('');
 
@@ -29,32 +32,22 @@ function Signup() {
       return;
     }
 
-    const existingUsers = JSON.parse(
-      localStorage.getItem('users') || '[]'
-    );
+    setLoading(true);
 
-    const emailExists = existingUsers.some(
-      user => user.email.toLowerCase() === formData.email.trim().toLowerCase()
-    );
+    try {
+      await register({
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        password: formData.password,
+      });
 
-    if (emailExists) {
-      setError('An account with this email already exists.');
-      return;
+      alert('Account created successfully! Please login.');
+      navigate('/login');
+    } catch (err) {
+      setError(err.message || 'Unable to create account. Please try again.');
+    } finally {
+      setLoading(false);
     }
-
-    const newUser = {
-      name: formData.name.trim(),
-      email: formData.email.trim().toLowerCase(),
-      password: formData.password,
-    };
-
-    existingUsers.push(newUser);
-
-    localStorage.setItem('users', JSON.stringify(existingUsers));
-
-    alert('Account created successfully! Please login.');
-
-    navigate('/login');
   }
 
   return (
@@ -137,7 +130,9 @@ function Signup() {
 
             {error && <p className="form-error">{error}</p>}
 
-            <button type="submit">Create Account</button>
+            <button type="submit" disabled={loading}>
+              {loading ? 'Creating account…' : 'Create Account'}
+            </button>
           </form>
 
           <p className="auth-switch">

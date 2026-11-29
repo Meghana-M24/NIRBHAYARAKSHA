@@ -1,5 +1,9 @@
-
 import { useState } from 'react';
+
+import {
+  createLocationShare,
+  updateMyLocation,
+} from '../lib/location';
 import './LiveLocation.css';
 
 function LiveLocation() {
@@ -7,10 +11,13 @@ function LiveLocation() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [copyMessage, setCopyMessage] = useState('');
+  const [shareUrl, setShareUrl] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const getLocation = () => {
     setError('');
     setCopyMessage('');
+    setShareUrl('');
 
     if (!navigator.geolocation) {
       setError('Your browser does not support location access.');
@@ -24,8 +31,8 @@ function LiveLocation() {
         setLocation({
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
+          accuracy: position.coords.accuracy,
         });
-
         setLoading(false);
       },
       (err) => {
@@ -49,24 +56,18 @@ function LiveLocation() {
 
   const getMapLink = () => {
     if (!location) return '';
-
     return `https://www.google.com/maps?q=${location.latitude},${location.longitude}`;
   };
 
   const shareLocation = () => {
     if (!location) return;
-
     const message = `My current location: ${getMapLink()}`;
-
-    const whatsappLink =
-      `https://wa.me/?text=${encodeURIComponent(message)}`;
-
+    const whatsappLink = `https://wa.me/?text=${encodeURIComponent(message)}`;
     window.location.href = whatsappLink;
   };
 
   const copyLocation = async () => {
     if (!location) return;
-
     try {
       await navigator.clipboard.writeText(getMapLink());
       setCopyMessage('Location link copied successfully!');
@@ -75,16 +76,53 @@ function LiveLocation() {
     }
   };
 
+  async function saveToServer() {
+    if (!location) return;
+    setSaving(true);
+    setError('');
+    try {
+      await updateMyLocation({
+        latitude: location.latitude,
+        longitude: location.longitude,
+        accuracy: location.accuracy,
+      });
+      setCopyMessage('Location saved to your account.');
+    } catch (err) {
+      setError(err.message || 'Unable to save location to the server.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function createShareLink() {
+    if (!location) return;
+    setSaving(true);
+    setError('');
+    try {
+      await updateMyLocation({
+        latitude: location.latitude,
+        longitude: location.longitude,
+        accuracy: location.accuracy,
+      });
+      const share = await createLocationShare({ expiresInMinutes: 60 });
+      if (share?.fullUrl) {
+        setShareUrl(share.fullUrl);
+        setCopyMessage('Share link created (expires in 60 minutes).');
+      }
+    } catch (err) {
+      setError(err.message || 'Unable to create a share link.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <div className="live-location-page">
       <div className="location-card">
-
         <div className="location-icon">📍</div>
-
         <h1>Live Location</h1>
-
         <p className="location-subtitle">
-          Find your current location and share it with your trusted people.
+          Find your current location, save it to your account, or create a temporary share link.
         </p>
 
         <button
@@ -95,22 +133,14 @@ function LiveLocation() {
           {loading ? 'Getting Location...' : 'Get My Location'}
         </button>
 
-        {error && (
-          <p className="location-error">{error}</p>
-        )}
+        {error && <p className="location-error">{error}</p>}
 
         {location && (
           <div className="location-details">
-
             <h2>Your Current Location</h2>
 
-            <p>
-              <strong>Latitude:</strong> {location.latitude}
-            </p>
-
-            <p>
-              <strong>Longitude:</strong> {location.longitude}
-            </p>
+            <p><strong>Latitude:</strong> {location.latitude}</p>
+            <p><strong>Longitude:</strong> {location.longitude}</p>
 
             <div className="location-map">
               <iframe
@@ -124,23 +154,29 @@ function LiveLocation() {
               />
             </div>
 
-            <button
-              className="share-location-btn"
-              onClick={shareLocation}
-            >
+            <button className="share-location-btn" onClick={shareLocation}>
               Share on WhatsApp
             </button>
 
-            <button
-              className="get-location-btn"
-              onClick={copyLocation}
-            >
-              Copy Location Link
+            <button className="get-location-btn" onClick={copyLocation}>
+              Copy Map Link
             </button>
 
-            {copyMessage && (
-              <p className="location-note">{copyMessage}</p>
+            <button className="get-location-btn" onClick={saveToServer} disabled={saving}>
+              {saving ? 'Saving…' : 'Save to account'}
+            </button>
+
+            <button className="get-location-btn" onClick={createShareLink} disabled={saving}>
+              {saving ? 'Working…' : 'Create 60-min share link'}
+            </button>
+
+            {shareUrl && (
+              <p className="location-note">
+                Share link: <a href={shareUrl} target="_blank" rel="noreferrer">{shareUrl}</a>
+              </p>
             )}
+
+            {copyMessage && <p className="location-note">{copyMessage}</p>}
 
             <a
               className="open-map-link"
@@ -150,20 +186,15 @@ function LiveLocation() {
             >
               Open in Google Maps
             </a>
-
           </div>
         )}
 
         <p className="location-note">
-          Location sharing works when you have location permission
-          and an internet connection. This shares a location snapshot,
-          not continuous live tracking.
+          Share links require a saved location on the server and expire automatically. This page does not provide continuous background tracking.
         </p>
-
       </div>
     </div>
   );
 }
 
 export default LiveLocation;
-
