@@ -27,7 +27,7 @@ function LiveLocation() {
         const coords = { latitude: position.coords.latitude, longitude: position.coords.longitude };
         setLocation(coords);
         try {
-          await updateMyLocation({ latitude: coords.latitude, longitude: coords.longitude, address: '' });
+          await updateMyLocation({ latitude: coords.latitude, longitude: coords.longitude });
         } catch {
           // Non-fatal: still show location to user
         }

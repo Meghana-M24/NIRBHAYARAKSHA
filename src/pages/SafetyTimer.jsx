@@ -26,16 +26,22 @@ function SafetyTimer() {
     let mounted = true;
     getActiveTimer()
       .then((t) => { if (mounted) setActive(t || null); })
-      .catch(() => { /* ignore */ })
+      .catch(() => { if (mounted) setActive(null); })
       .finally(() => { if (mounted) setLoading(false); });
     return () => { mounted = false; };
   }, []);
 
   async function handleStart() {
-    setError(''); setBusy(true);
+    setError('');
+    if (!/^\d{4}$/.test(pin)) {
+      setError('Enter your 4-digit PIN to start the timer.');
+      return;
+    }
+    setBusy(true);
     try {
-      const t = await startTimer({ durationMinutes: selectedDuration, message: message || 'Safety timer started from app.' });
+      const t = await startTimer({ pin, durationMinutes: selectedDuration, message: message || 'Safety timer started from app.' });
       setActive(t);
+      setPin('');
     } catch (err) {
       setError(err.message || 'Could not start timer.');
     } finally {
@@ -44,14 +50,19 @@ function SafetyTimer() {
   }
 
   async function handleCheckIn() {
-    if (!active?._id) return;
-    if (!/^\d{4}$/.test(pin)) { setError('Enter your 4-digit PIN.'); return; }
-    setError(''); setBusy(true);
+    if (!active?.id && !active?._id) return;
+    setError('');
+    setBusy(true);
     try {
-      await checkInTimer({ timerId: active._id, pin });
-      setActive(null);
-      setPin('');
-      alert('Checked in successfully. Timer cleared.');
+      const t = await checkInTimer();
+      setActive(t || null);
+      if (!t) {
+        alert('Checked in successfully. Timer cleared.');
+        setActive(null);
+      } else {
+        setActive(null);
+        alert('Checked in successfully. Timer cleared.');
+      }
     } catch (err) {
       setError(err.message || 'Check-in failed.');
     } finally {
@@ -69,7 +80,7 @@ function SafetyTimer() {
       <main className="timer-container">
         <span className="timer-tag">PERSONAL SAFETY</span>
         <h1>Safety Timer</h1>
-        <p className="timer-description">Set a server-tracked safety timer. If you do not check in with your PIN before it expires, alerts/records may be triggered by backend logic.</p>
+        <p className="timer-description">Start a server-tracked timer with your PIN. Check in before expiry to clear it (no PIN required to check in).</p>
 
         <div className="timer-card">
           <div className="timer-icon">⏱</div>
@@ -81,17 +92,6 @@ function SafetyTimer() {
               <p>Started: {active.startedAt ? new Date(active.startedAt).toLocaleString() : '—'}</p>
               <p>Expires: {active.expiresAt ? new Date(active.expiresAt).toLocaleString() : '—'}</p>
               <p style={{ marginTop: '0.5rem' }}>{active.message || ''}</p>
-              <div style={{ marginTop: '1rem' }}>
-                <input
-                  type="password"
-                  inputMode="numeric"
-                  maxLength="4"
-                  placeholder="4-digit PIN to check in"
-                  value={pin}
-                  onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
-                  style={{ width: '100%', padding: '0.6rem', textAlign: 'center', letterSpacing: '0.2em' }}
-                />
-              </div>
               <div className="timer-actions">
                 <button className="timer-start" onClick={handleCheckIn} disabled={busy}>{busy ? 'Checking…' : 'Check In Now'}</button>
               </div>
@@ -119,6 +119,17 @@ function SafetyTimer() {
                   style={{ width: '100%', padding: '0.6rem' }}
                 />
               </div>
+              <div style={{ margin: '0.75rem 0' }}>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength="4"
+                  placeholder="4-digit PIN (required)"
+                  value={pin}
+                  onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+                  style={{ width: '100%', padding: '0.6rem', textAlign: 'center', letterSpacing: '0.2em' }}
+                />
+              </div>
               <div className="timer-actions">
                 <button className="timer-start" onClick={handleStart} disabled={busy}>{busy ? 'Starting…' : 'Start Timer'}</button>
               </div>
@@ -129,7 +140,7 @@ function SafetyTimer() {
 
         <div className="timer-information">
           <h3>How it works</h3>
-          <p>Timers are stored on the server. Use “Check In Now” with your PIN before expiry to clear it. If you used duress PIN behavior is handled server-side (client cannot detect duress).</p>
+          <p>Starting requires your PIN (verified on server). Check-in clears the active timer without PIN. If expired, backend may trigger alerts depending on server logic.</p>
         </div>
       </main>
     </div>
