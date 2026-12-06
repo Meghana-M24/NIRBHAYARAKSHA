@@ -1284,11 +1284,23 @@ Request:
 
 ```json
 {
-  "message": "What should I do if I feel unsafe walking home?"
+  "message": "What if the bus stop is empty?",
+  "history": [
+    {
+      "role": "user",
+      "text": "What should I do if I feel unsafe walking home?"
+    },
+    {
+      "role": "assistant",
+      "text": "Move to a well-lit public place and contact someone you trust."
+    }
+  ]
 }
 ```
 
 `message` is required, cannot be empty, and must be at most 1000 characters. Do not send passwords, PINs, exact addresses, or other sensitive personal data.
+
+`history` is optional. When supplied, it must be an array of at most 10 messages. Each message must be an object with a `role` of `user` or `assistant` and a non-empty `text` of at most 2000 characters. Only those two fields are used; other fields, including client-supplied system instructions, are ignored. Roles other than `user` or `assistant` (including `system`) are rejected. The server keeps its own fixed system prompt and treats history only as conversation context. History is not stored by the API.
 
 Response `200`:
 
@@ -1306,7 +1318,7 @@ Error responses:
 
 | Status | Meaning |
 | --- | --- |
-| `400` | Missing/empty message or message too long |
+| `400` | Missing/empty message, message too long, or invalid history |
 | `401` | Missing or invalid JWT |
 | `429` | AI rate limit exceeded |
 | `500` | Unexpected server error |
@@ -1318,6 +1330,7 @@ Security notes:
 
 - The Gemini API key is read from `GEMINI_API_KEY` and sent in a request header. It is never returned by the API or written to logs.
 - The system prompt tells the assistant not to request or repeat passwords, PINs, or exact addresses.
+- Client history is limited to 10 user/assistant messages, each at most 2000 characters. System-role history is rejected, and the server always uses its own system prompt.
 - The assistant is informational only and cannot perform SOS actions.
 
 ---
@@ -1355,6 +1368,7 @@ Current in-memory limits:
 | All `/api` routes | 300 requests / 15 minutes / IP |
 | Login and registration | 20 requests / 15 minutes / IP |
 | `/api/pin/verify` only | 10 requests / 15 minutes / IP |
+| `/api/ai/assistant` | 20 requests / 15 minutes / IP |
 | Location share routes (create, view, revoke) | 60 requests / 15 minutes / IP |
 
 The dedicated PIN limiter is mounted only on `/api/pin/verify`. SOS and safety-timer starts still enforce the five-attempt PIN lockout, but they do not use the dedicated PIN request limiter.

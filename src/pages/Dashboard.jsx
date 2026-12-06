@@ -91,6 +91,14 @@ function Dashboard() {
       onClick: () => navigate('/community-safety-alerts'),
     },
     {
+      icon: '🤖',
+      title: 'AI Safety Assistant',
+      description: 'Ask for practical safety guidance and planning help.',
+      color: 'blue',
+      action: 'Ask the Assistant',
+      onClick: () => navigate('/ai-assistant'),
+    },
+    {
       icon: '🔐',
       title: 'Dual PIN Security',
       description: 'Set up a normal PIN and a discreet duress PIN.',

@@ -119,6 +119,7 @@ npm ci
 Copy-Item .env.example .env
 # Edit .env with real local values.
 npm run check
+npm run test:ai
 npm run dev
 ```
 
@@ -128,6 +129,8 @@ On macOS/Linux, replace `Copy-Item` with `cp`.
 
 1. `npm run check:syntax` — `node --check` across backend JavaScript files.
 2. `npm run check:env` — validates configuration without querying MongoDB.
+
+`npm run test:ai` runs the focused AI controller/service tests with mocked Gemini requests. It needs no real Gemini key, no MongoDB connection, and makes no external AI calls.
 
 The environment checker prints the JWT secret length, never the secret itself.
 
@@ -170,7 +173,7 @@ The two Redocly warnings about `localhost` and `example.com` are expected becaus
 
 ### Legacy scripts
 
-`../scripts/testUserModel.js` and `../scripts/testPasswordHashing.js` are manual scripts that connect to MongoDB and create test records. They are not part of `npm run check` and must not be run against production. No automated database-backed test suite is currently included.
+`../scripts/testUserModel.js` and `../scripts/testPasswordHashing.js` are manual scripts that connect to MongoDB and create test records. They are not part of `npm run check` and must not be run against production. No automated database-backed test suite is currently included; the focused AI suite is mock-based and does not connect to MongoDB.
 
 ---
 
@@ -246,7 +249,8 @@ The job:
 1. Runs on Ubuntu with Node.js `20.19.0`.
 2. Runs `npm ci` in `backend/`.
 3. Runs `npm run check`.
-4. Runs `npm audit --omit=dev --audit-level=high`.
+4. Runs `npm run test:ai`.
+5. Runs `npm audit --omit=dev --audit-level=high`.
 
 The workflow uses read-only repository permissions and cancels superseded runs. It does **not** connect to MongoDB, run migrations, or run database-backed tests.
 
@@ -318,7 +322,7 @@ The API requires a reachable MongoDB instance at startup. The health endpoint do
 - [ ] Read [`API.md`](./API.md), [`openapi.yaml`](./openapi.yaml), and [`DEPLOYMENT.md`](./DEPLOYMENT.md).
 - [ ] Confirm database ownership, collections, indexes, migrations, backups, and retention.
 - [ ] Set production secrets in the platform secret manager.
-- [ ] Run `npm ci --omit=dev`, `npm run check`, and the dependency audit.
+- [ ] Run `npm ci --omit=dev`, `npm run check`, `npm run test:ai`, and the dependency audit.
 - [ ] Deploy as a single API instance unless shared rate limiting and worker coordination are added.
 - [ ] Configure the health check for `GET /api/health`.
 - [ ] Verify CORS origins and `TRUST_PROXY` against the real proxy topology.

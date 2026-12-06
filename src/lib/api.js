@@ -43,6 +43,7 @@ export async function apiRequest(path, options = {}) {
   } = options;
 
   const token = getToken();
+  const baseUrl = getBaseUrl();
   const requestHeaders = {
     'Content-Type': 'application/json',
     ...(auth && token ? { Authorization: `Bearer ${token}` } : {}),
@@ -52,7 +53,7 @@ export async function apiRequest(path, options = {}) {
   let response;
 
   try {
-    response = await fetch(`${getBaseUrl()}${path}`, {
+    response = await fetch(`${baseUrl}${path}`, {
       method,
       headers: requestHeaders,
       body: body === undefined ? undefined : JSON.stringify(body),

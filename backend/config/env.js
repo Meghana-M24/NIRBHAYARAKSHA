@@ -27,7 +27,7 @@ const TRUST_PROXY_NAMED_RANGES = new Set([
   'linklocal',
   'uniquelocal',
 ]);
-const DEFAULT_GEMINI_MODEL = 'gemini-2.0-flash';
+const DEFAULT_GEMINI_MODEL = 'gemini-3.6-flash';
 const PLACEHOLDER_GEMINI_KEYS = new Set([
   'replace-with-your-gemini-api-key',
   'your-gemini-api-key',
