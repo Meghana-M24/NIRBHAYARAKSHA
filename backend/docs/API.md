@@ -454,7 +454,7 @@ Response `200`:
 }
 ```
 
-Contacts are sorted by creation time, oldest first.
+Contacts are sorted by escalation priority (1 highest), then by creation time, oldest first. Contacts without a priority are placed last.
 
 ---
 
@@ -466,7 +466,8 @@ Request:
 {
   "name": "Ravi Rao",
   "phone": "9876543210",
-  "relationship": "Family"
+  "relationship": "Family",
+  "priority": 1
 }
 ```
 
@@ -476,6 +477,9 @@ Rules:
 - `name` has a maximum length of 100 characters.
 - `phone` must be exactly 10 digits.
 - `relationship` must be one of the allowed values.
+- `priority` is optional and must be `1`, `2`, or `3` (1 = highest).
+  A priority can be assigned to only one contact per user. Omit it to leave
+  the contact unprioritized.
 
 Response `201`:
 
@@ -488,6 +492,7 @@ Response `201`:
       "name": "Ravi Rao",
       "phone": "9876543210",
       "relationship": "Family",
+      "priority": 1,
       "createdAt": "2026-11-08T09:10:00.000Z",
       "updatedAt": "2026-11-08T09:10:00.000Z"
     }
@@ -497,7 +502,8 @@ Response `201`:
 
 Errors:
 
-- `400`: missing field, invalid phone, or invalid relationship.
+- `400`: missing field, invalid phone, invalid relationship, or invalid priority.
+- `409`: the requested priority is already assigned to another contact.
 
 ---
 
@@ -509,9 +515,12 @@ Protected. Updates any combination of:
 {
   "name": "Ravi Rao",
   "phone": "9876543210",
-  "relationship": "Friend"
+  "relationship": "Friend",
+  "priority": 2
 }
 ```
+
+Set `"priority": null` (or an empty string) to remove a contact's priority.
 
 Response `200`:
 
@@ -535,6 +544,7 @@ Errors:
 
 - `400`: no valid fields or invalid data.
 - `404`: contact not found or not owned by the current user.
+- `409`: the requested priority is already assigned to another contact.
 
 ---
 
@@ -728,7 +738,8 @@ Rules:
 - `accuracy` is optional and must be a non-negative number.
 - `message` is optional and must not exceed 500 characters.
 
-Trusted contacts are snapshotted at trigger time.
+Trusted contacts are snapshotted at trigger time in escalation-priority
+order (1 highest), with unprioritized contacts last.
 
 Response `201`:
 
@@ -1273,11 +1284,23 @@ Request:
 
 ```json
 {
-  "message": "What should I do if I feel unsafe walking home?"
+  "message": "What if the bus stop is empty?",
+  "history": [
+    {
+      "role": "user",
+      "text": "What should I do if I feel unsafe walking home?"
+    },
+    {
+      "role": "assistant",
+      "text": "Move to a well-lit public place and contact someone you trust."
+    }
+  ]
 }
 ```
 
 `message` is required, cannot be empty, and must be at most 1000 characters. Do not send passwords, PINs, exact addresses, or other sensitive personal data.
+
+`history` is optional. When supplied, it must be an array of at most 10 messages. Each message must be an object with a `role` of `user` or `assistant` and a non-empty `text` of at most 2000 characters. Only those two fields are used; other fields, including client-supplied system instructions, are ignored. Roles other than `user` or `assistant` (including `system`) are rejected. The server keeps its own fixed system prompt and treats history only as conversation context. History is not stored by the API.
 
 Response `200`:
 
@@ -1295,7 +1318,7 @@ Error responses:
 
 | Status | Meaning |
 | --- | --- |
-| `400` | Missing/empty message or message too long |
+| `400` | Missing/empty message, message too long, or invalid history |
 | `401` | Missing or invalid JWT |
 | `429` | AI rate limit exceeded |
 | `500` | Unexpected server error |
@@ -1307,6 +1330,7 @@ Security notes:
 
 - The Gemini API key is read from `GEMINI_API_KEY` and sent in a request header. It is never returned by the API or written to logs.
 - The system prompt tells the assistant not to request or repeat passwords, PINs, or exact addresses.
+- Client history is limited to 10 user/assistant messages, each at most 2000 characters. System-role history is rejected, and the server always uses its own system prompt.
 - The assistant is informational only and cannot perform SOS actions.
 
 ---
@@ -1344,6 +1368,7 @@ Current in-memory limits:
 | All `/api` routes | 300 requests / 15 minutes / IP |
 | Login and registration | 20 requests / 15 minutes / IP |
 | `/api/pin/verify` only | 10 requests / 15 minutes / IP |
+| `/api/ai/assistant` | 20 requests / 15 minutes / IP |
 | Location share routes (create, view, revoke) | 60 requests / 15 minutes / IP |
 
 The dedicated PIN limiter is mounted only on `/api/pin/verify`. SOS and safety-timer starts still enforce the five-attempt PIN lockout, but they do not use the dedicated PIN request limiter.

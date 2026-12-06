@@ -13,8 +13,11 @@ This folder contains the backend-only AI safety assistant for **NIRBHAYARAKSHA**
 ## Setup
 
 - Set `GEMINI_API_KEY` in `backend/.env` (or in the platform secret manager in production).
-- `GEMINI_MODEL` is optional and defaults to `gemini-2.0-flash`.
+- `GEMINI_MODEL` is optional and defaults to `gemini-3.6-flash`.
+- `MINIMAL` thinking is requested only for `gemini-3.6-flash`; other model IDs are sent without an explicit thinking level.
 - Without a key, `POST /api/ai/assistant` returns `503`.
+- The endpoint accepts an optional bounded `history` array (up to 10 messages, each up to 2000 characters) with `user` or `assistant` roles. The server keeps its own system prompt and never accepts client-supplied system instructions.
+- Run the focused AI tests with `npm run test:ai` from `backend/`.
 
 ## Security notes
 

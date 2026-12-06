@@ -3,7 +3,20 @@ import { useEffect, useState } from 'react';
 import { createContact, deleteContact, listContacts, updateContact } from '../lib/contacts';
 import './TrustedContacts.css';
 
-const EMPTY = { name: '', phone: '', relationship: '' };
+const EMPTY = { name: '', phone: '', relationship: '', priority: '' };
+
+function sortContacts(list) {
+  return [...list].sort((a, b) => {
+    const aRank = Number.isInteger(a.priority) ? a.priority : 4;
+    const bRank = Number.isInteger(b.priority) ? b.priority : 4;
+
+    if (aRank !== bRank) {
+      return aRank - bRank;
+    }
+
+    return new Date(a.createdAt ?? 0) - new Date(b.createdAt ?? 0);
+  });
+}
 
 function TrustedContacts() {
   const [contacts, setContacts] = useState([]);
@@ -28,18 +41,20 @@ function TrustedContacts() {
     try {
       if (editId) {
         const updated = await updateContact(editId, formData);
-        setContacts((c) => c.map((x) => (x._id === editId ? updated : x)));
+        setContacts((c) =>
+          sortContacts(c.map((x) => (x._id === editId ? updated : x)))
+        );
         setMessage('Contact updated.');
       } else {
         const created = await createContact(formData);
-        setContacts((c) => [...c, created]);
+        setContacts((c) => sortContacts([...c, created]));
         setMessage('Contact added.');
       }
       setEditId(null); setFormData(EMPTY);
     } catch (err) { setError(err.message || 'Unable to save contact.'); }
   }
 
-  function handleEdit(c) { setEditId(c._id); setFormData({ name: c.name || '', phone: c.phone || '', relationship: c.relationship || '' }); }
+  function handleEdit(c) { setEditId(c._id); setFormData({ name: c.name || '', phone: c.phone || '', relationship: c.relationship || '', priority: c.priority ? String(c.priority) : '' }); }
 
   async function handleDelete(id) {
     setMessage(''); setError('');
@@ -75,6 +90,13 @@ function TrustedContacts() {
                 <option value="Colleague">Colleague</option>
                 <option value="Other">Other</option>
               </select>
+              <label>Escalation Priority (optional)</label>
+              <select name="priority" value={formData.priority} onChange={handleChange}>
+                <option value="">No priority</option>
+                <option value="1">1 — Highest</option>
+                <option value="2">2 — Medium</option>
+                <option value="3">3 — Low</option>
+              </select>
               <button type="submit" className="save-contact-btn">{editId ? 'Update Contact' : 'Save Contact'}</button>
             </form>
           </div>
@@ -97,7 +119,12 @@ function TrustedContacts() {
                     <div className="contact-details">
                       <h3>{contact.name}</h3>
                       <p>{contact.phone}</p>
-                      <span>{contact.relationship}</span>
+                      <span>
+                        {contact.relationship}
+                        {Number.isInteger(contact.priority)
+                          ? ` · Priority ${contact.priority}`
+                          : ''}
+                      </span>
                     </div>
                     <div className="contact-actions">
                       <button type="button" onClick={() => handleEdit(contact)}>Edit</button>

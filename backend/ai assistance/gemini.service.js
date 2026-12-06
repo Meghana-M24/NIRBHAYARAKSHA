@@ -13,11 +13,77 @@ const SYSTEM_PROMPT = [
   'You cannot call anyone, send messages, share location, or perform app actions. Say so if asked.',
 ].join(' ');
 
+const GEMINI_ROLE_BY_APP_ROLE = Object.freeze({
+  user: 'user',
+  assistant: 'model',
+});
+
+const MINIMAL_THINKING_MODEL = 'gemini-3.6-flash';
+const GEMINI_3_OR_4_MODEL_PATTERN = /^gemini-(3|4)([.-]|$)/;
+
+function buildGenerationConfig(model) {
+  const generationConfig = {
+    maxOutputTokens: 1024,
+  };
+
+  // Only gemini-3.6-flash currently supports MINIMAL thinking. Other
+  // Gemini 3/4 models use their provider defaults and would reject an
+  // unsupported thinking level.
+  if (model === MINIMAL_THINKING_MODEL) {
+    generationConfig.thinkingConfig = {
+      thinkingLevel: 'MINIMAL',
+    };
+  } else if (!GEMINI_3_OR_4_MODEL_PATTERN.test(model)) {
+    generationConfig.temperature = 0.4;
+  }
+
+  return generationConfig;
+}
+
+function buildContents(message, history) {
+  const contents = [];
+
+  for (const entry of history) {
+    const role = GEMINI_ROLE_BY_APP_ROLE[entry?.role];
+    const text =
+      typeof entry?.text === 'string' ? entry.text.trim() : '';
+
+    if (!role || !text) {
+      continue;
+    }
+
+    const last = contents[contents.length - 1];
+
+    if (last?.role === role) {
+      last.parts[0].text = `${last.parts[0].text}\n\n${text}`;
+      continue;
+    }
+
+    contents.push({ role, parts: [{ text }] });
+  }
+
+  // Gemini conversations should start with a user turn. Drop the local
+  // assistant greeting or any other leading model-only context.
+  while (contents.length > 0 && contents[0].role !== 'user') {
+    contents.shift();
+  }
+
+  const last = contents[contents.length - 1];
+
+  if (last?.role === 'user') {
+    last.parts[0].text = `${last.parts[0].text}\n\n${message}`;
+  } else {
+    contents.push({ role: 'user', parts: [{ text: message }] });
+  }
+
+  return contents;
+}
+
 export function isGeminiConfigured() {
   return config.hasGemini;
 }
 
-export async function askGemini(message) {
+export async function askGemini(message, history = []) {
   if (!config.hasGemini) {
     const error = new Error('Gemini API key is not configured');
     error.code = 'AI_NOT_CONFIGURED';
@@ -45,16 +111,8 @@ export async function askGemini(message) {
         systemInstruction: {
           parts: [{ text: SYSTEM_PROMPT }],
         },
-        contents: [
-          {
-            role: 'user',
-            parts: [{ text: message }],
-          },
-        ],
-        generationConfig: {
-          temperature: 0.4,
-          maxOutputTokens: 400,
-        },
+        contents: buildContents(message, history),
+        generationConfig: buildGenerationConfig(config.geminiModel),
       }),
       signal: controller.signal,
     });
@@ -80,7 +138,10 @@ export async function askGemini(message) {
 
     const body = await response.json();
     const reply = (body?.candidates?.[0]?.content?.parts ?? [])
-      .filter((part) => typeof part?.text === 'string')
+      .filter(
+        (part) =>
+          typeof part?.text === 'string' && part.thought !== true
+      )
       .map((part) => part.text)
       .join('\n')
       .trim();

@@ -32,7 +32,7 @@ Use `backend/.env.production.example` as the template. It contains placeholders 
 | `TRUST_PROXY` | No | `1` | `false` (default), a proxy hop count, or a comma-separated list of trusted IPs/subnets. `true` is rejected. |
 | `LOG_LEVEL` | No | `info` | One of `error`, `warn`, `info`, `debug`. |
 | `GEMINI_API_KEY` | For AI assistant | `AIza...` | Secret key for `POST /api/ai/assistant`. Without it the endpoint returns `503`. Placeholder values are rejected in production. |
-| `GEMINI_MODEL` | No | `gemini-2.0-flash` | Gemini model id used by the AI assistant. |
+| `GEMINI_MODEL` | No | `gemini-3.6-flash` | Gemini model id used by the AI assistant. |
 
 `backend/config/env.js` validates `NODE_ENV`, `PORT`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `CORS_ORIGINS`, `TRUST_PROXY`, `LOG_LEVEL`, `GEMINI_API_KEY`, and `GEMINI_MODEL`.
 
@@ -124,12 +124,14 @@ The GitHub Actions workflow at `.github/workflows/backend-ci.yml` runs for pushe
 
 1. Installs dependencies from `backend/package-lock.json` with `npm ci`.
 2. Runs `npm run check`, which checks the syntax of every backend `.js` file and validates the environment configuration.
-3. Runs `npm audit --omit=dev --audit-level=high`.
+3. Runs `npm run test:ai`, which tests the AI controller and Gemini service with mocked upstream requests.
+4. Runs `npm audit --omit=dev --audit-level=high`.
 
-The workflow uses a dummy `JWT_SECRET` and default non-production settings. It does not connect to MongoDB and does not run database tests. Run the same syntax and environment checks locally from `backend/` with:
+The workflow uses a dummy `JWT_SECRET` and default non-production settings. It does not connect to MongoDB and does not run database tests. Run the same checks locally from `backend/` with:
 
 ```bash
 npm run check
+npm run test:ai
 ```
 
 ### Process manager guidance

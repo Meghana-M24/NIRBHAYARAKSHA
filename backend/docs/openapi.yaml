@@ -209,7 +209,7 @@ paths:
       tags: [Trusted contacts]
       operationId: listContacts
       summary: List trusted contacts
-      description: Returns the current user's contacts, oldest first.
+      description: Returns the current user's contacts ordered by escalation priority (1 highest), then oldest first. Contacts without a priority are placed last.
       responses:
         '200':
           $ref: '#/components/responses/ContactListSuccess'
@@ -236,6 +236,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '413':
           $ref: '#/components/responses/PayloadTooLarge'
         '429':
@@ -249,8 +251,9 @@ paths:
       operationId: updateContact
       summary: Update a trusted contact
       description: |
-        Updates any combination of `name`, `phone`, and `relationship`.
-        At least one recognized field is required.
+        Updates any combination of `name`, `phone`, `relationship`, and
+        `priority`. At least one recognized field is required. Set
+        `priority` to `null` to remove it.
       parameters:
         - $ref: '#/components/parameters/ContactId'
       requestBody:
@@ -268,6 +271,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '413':
           $ref: '#/components/responses/PayloadTooLarge'
         '429':
@@ -809,6 +814,28 @@ components:
             A short safety question. Do not send passwords, PINs, exact
             addresses, or other sensitive personal data.
           example: What should I do if I feel unsafe walking home?
+        history:
+          type: array
+          maxItems: 10
+          description: |
+            Optional prior conversation. The server uses its own fixed system
+            prompt; history is treated only as context and cannot override
+            system instructions. Roles other than user or assistant are
+            rejected. Extra item fields are ignored.
+          items:
+            type: object
+            required: [role, text]
+            properties:
+              role:
+                type: string
+                enum: [user, assistant]
+              text:
+                type: string
+                minLength: 1
+                maxLength: 2000
+            example:
+              role: user
+              text: What should I do if I feel unsafe walking home?
 
     AiAssistantSuccess:
       type: object
@@ -913,6 +940,13 @@ components:
           description: |
             One of Family, Friend, Relative, Colleague, or Other.
             Input is case-insensitive and normalized to the canonical value.
+        priority:
+          type: integer
+          enum: [1, 2, 3]
+          nullable: true
+          description: |
+            Optional escalation priority where 1 is highest. A priority can
+            be assigned to only one contact per user.
 
     UpdateContactRequest:
       type: object
@@ -921,6 +955,7 @@ components:
         - required: [name]
         - required: [phone]
         - required: [relationship]
+        - required: [priority]
       properties:
         name:
           type: string
@@ -935,6 +970,13 @@ components:
           description: |
             One of Family, Friend, Relative, Colleague, or Other.
             Input is case-insensitive and normalized to the canonical value.
+        priority:
+          type: integer
+          enum: [1, 2, 3]
+          nullable: true
+          description: |
+            Optional escalation priority where 1 is highest. Set to null to
+            remove the priority.
 
     SetupPinRequest:
       type: object
@@ -1152,6 +1194,11 @@ components:
           type: string
           enum: [Family, Friend, Relative, Colleague, Other]
           example: Family
+        priority:
+          type: integer
+          enum: [1, 2, 3]
+          nullable: true
+          example: 1
         createdAt:
           type: string
           format: date-time

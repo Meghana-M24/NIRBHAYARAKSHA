@@ -15,6 +15,11 @@ import SafeRoute from './pages/SafeRoute';
 import CommunitySafetyAlerts from './pages/CommunitySafetyAlerts';
 import AiAssistant from './pages/AiAssistant';
 
+// Security pages
+import PinLogin from './pages/PinLogin';
+import DualPinSecurity from './pages/DualPinSecurity';
+import DiscreetMode from './pages/DiscreetMode';
+
 import './App.css';
 
 function Home() {
@@ -266,6 +271,14 @@ function App() {
         element={<CommunitySafetyAlerts />}
       />
       <Route path="/ai-assistant" element={<AiAssistant />} />
+
+      {/* PIN security */}
+      <Route path="/pin-login" element={<PinLogin />} />
+      <Route
+        path="/dual-pin-security"
+        element={<DualPinSecurity />}
+      />
+      <Route path="/discreet-mode" element={<DiscreetMode />} />
     </Routes>
   );
 }

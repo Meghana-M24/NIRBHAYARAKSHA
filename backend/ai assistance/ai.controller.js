@@ -5,6 +5,57 @@ import {
 import { logError } from '../utils/logger.js';
 
 const MAX_MESSAGE_LENGTH = 1000;
+const MAX_HISTORY_MESSAGES = 10;
+const MAX_HISTORY_MESSAGE_LENGTH = 2000;
+const HISTORY_ROLES = new Set(['user', 'assistant']);
+
+function parseHistory(value) {
+  if (value === undefined) {
+    return { history: [] };
+  }
+
+  if (!Array.isArray(value)) {
+    return { error: 'History must be an array' };
+  }
+
+  if (value.length > MAX_HISTORY_MESSAGES) {
+    return {
+      error: `History must contain at most ${MAX_HISTORY_MESSAGES} messages`,
+    };
+  }
+
+  const history = [];
+
+  for (const entry of value) {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      return { error: 'History entries must be objects' };
+    }
+
+    if (!HISTORY_ROLES.has(entry.role)) {
+      return { error: 'History roles must be user or assistant' };
+    }
+
+    if (typeof entry.text !== 'string') {
+      return { error: 'History text must be a string' };
+    }
+
+    const text = entry.text.trim();
+
+    if (!text) {
+      return { error: 'History messages cannot be empty' };
+    }
+
+    if (text.length > MAX_HISTORY_MESSAGE_LENGTH) {
+      return {
+        error: `History messages must be at most ${MAX_HISTORY_MESSAGE_LENGTH} characters`,
+      };
+    }
+
+    history.push({ role: entry.role, text });
+  }
+
+  return { history };
+}
 
 export async function postAssistantMessage(req, res) {
   const body = req.body ?? {};
@@ -25,6 +76,15 @@ export async function postAssistantMessage(req, res) {
     });
   }
 
+  const parsedHistory = parseHistory(body.history);
+
+  if (parsedHistory.error) {
+    return res.status(400).json({
+      success: false,
+      message: parsedHistory.error,
+    });
+  }
+
   if (!isGeminiConfigured()) {
     return res.status(503).json({
       success: false,
@@ -33,7 +93,7 @@ export async function postAssistantMessage(req, res) {
   }
 
   try {
-    const reply = await askGemini(message);
+    const reply = await askGemini(message, parsedHistory.history);
 
     return res.status(200).json({
       success: true,

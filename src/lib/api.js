@@ -3,6 +3,13 @@ const TOKEN_KEY = 'nirbhayaraksha_token';
 
 function getBaseUrl() {
   const configured = import.meta.env.VITE_API_BASE_URL;
+
+  if (import.meta.env.PROD && !configured) {
+    throw new Error(
+      'API configuration error: VITE_API_BASE_URL is not set for this build.'
+    );
+  }
+
   return (configured || DEFAULT_API_BASE_URL).replace(/\/+$/, '');
 }
 
@@ -36,6 +43,7 @@ export async function apiRequest(path, options = {}) {
   } = options;
 
   const token = getToken();
+  const baseUrl = getBaseUrl();
   const requestHeaders = {
     'Content-Type': 'application/json',
     ...(auth && token ? { Authorization: `Bearer ${token}` } : {}),
@@ -45,7 +53,7 @@ export async function apiRequest(path, options = {}) {
   let response;
 
   try {
-    response = await fetch(`${getBaseUrl()}${path}`, {
+    response = await fetch(`${baseUrl}${path}`, {
       method,
       headers: requestHeaders,
       body: body === undefined ? undefined : JSON.stringify(body),

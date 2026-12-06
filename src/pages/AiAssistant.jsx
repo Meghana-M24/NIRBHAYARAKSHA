@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { sendAiMessage } from '../lib/ai';
+import { getCurrentUser, logout } from '../lib/auth';
 
 function AiAssistant() {
   const navigate = useNavigate();
@@ -14,6 +15,41 @@ function AiAssistant() {
   ]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [checkingAuth, setCheckingAuth] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+
+    getCurrentUser()
+      .then((user) => {
+        if (!active) return;
+
+        if (!user) {
+          navigate('/login');
+          return;
+        }
+
+        setCheckingAuth(false);
+      })
+      .catch((err) => {
+        if (!active) return;
+
+        if (err?.status === 401) {
+          logout();
+          navigate('/login');
+          return;
+        }
+
+        setError(
+          err.message || 'Could not verify your session. Please try again later.'
+        );
+        setCheckingAuth(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [navigate]);
 
   async function handleSend(e) {
     e.preventDefault();
@@ -31,6 +67,12 @@ function AiAssistant() {
       const reply = result?.reply || 'Sorry, I could not generate a reply.';
       setMessages((prev) => [...prev, { role: 'assistant', text: reply }]);
     } catch (err) {
+      if (err?.status === 401) {
+        logout();
+        navigate('/login');
+        return;
+      }
+
       setError(err.message || 'Unable to reach the AI assistant.');
       setMessages((prev) => [
         ...prev,
@@ -42,6 +84,25 @@ function AiAssistant() {
     } finally {
       setLoading(false);
     }
+  }
+
+  if (checkingAuth) {
+    return (
+      <div className="sos-page">
+        <nav className="sos-navbar">
+          <h2>NIRBHAYARAKSHA</h2>
+          <button onClick={() => navigate('/dashboard')}>← Dashboard</button>
+        </nav>
+
+        <main className="sos-container">
+          <div className="sos-heading">
+            <span className="sos-tag">SAFETY ASSISTANT</span>
+            <h1>AI Safety Assistant</h1>
+            <p className="sos-description">Checking your session…</p>
+          </div>
+        </main>
+      </div>
+    );
   }
 
   return (
@@ -95,6 +156,7 @@ function AiAssistant() {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
+              maxLength={1000}
               placeholder="Type your safety question…"
               style={{ flex: '1 1 240px', padding: 10, borderRadius: 8, border: '1px solid #d1d5db' }}
               disabled={loading}
