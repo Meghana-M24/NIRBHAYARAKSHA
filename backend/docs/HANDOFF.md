@@ -84,7 +84,7 @@ The worker runs inside the API process. It sweeps every 15 seconds, processes up
 | `../config/` | Environment validation and MongoDB connection |
 | `../routes/` | Route definitions and per-route middleware |
 | `../controllers/` | Endpoint handlers and field-level validation |
-| `../ai assistance/` | AI safety assistant route, controller, Gemini service, and contributor credit (Laxmi) |
+| `../ai assistance/` | AI safety assistant route, controller, Gemini service, and contributor credit (Laxmirathod27) |
 | `../middleware/` | JWT auth, request logging, body/path validation |
 | `../models/` | Mongoose models and model-level constraints |
 | `../services/` | PIN verification, simulated notifications, safety-timer expiry |
