@@ -1,41 +1,28 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
+import { login } from '../lib/auth';
+
 function Login() {
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     setError('');
-
-    const users = JSON.parse(
-      localStorage.getItem('users') || '[]'
-    );
-
-    const user = users.find(
-      user =>
-        user.email === email.trim().toLowerCase() &&
-        user.password === password
-    );
-
-    if (!user) {
-      setError('Invalid email or password. Please try again.');
-      return;
+    setLoading(true);
+    try {
+      await login({ email: email.trim(), password });
+      navigate('/dashboard');
+    } catch (err) {
+      setError(err.message || 'Unable to log in. Please try again.');
+    } finally {
+      setLoading(false);
     }
-
-    localStorage.setItem(
-      'loggedInUser',
-      JSON.stringify({
-        name: user.name,
-        email: user.email,
-      })
-    );
-
-    navigate('/dashboard');
   }
 
   return (
@@ -92,7 +79,9 @@ function Login() {
 
             {error && <p className="form-error">{error}</p>}
 
-            <button type="submit">Login</button>
+            <button type="submit" disabled={loading}>
+              {loading ? 'Logging in…' : 'Login'}
+            </button>
           </form>
 
           <p className="auth-switch">

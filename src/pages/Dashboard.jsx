@@ -1,14 +1,29 @@
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+
+import { getCurrentUser, logout } from '../lib/auth';
 import './Dashboard.css';
 
 function Dashboard() {
   const navigate = useNavigate();
+  const [userName, setUserName] = useState('User');
+  const [loadError, setLoadError] = useState('');
 
-  const loggedInUser = JSON.parse(
-    localStorage.getItem('loggedInUser') || '{}'
-  );
-
-  const userName = loggedInUser.name || 'User';
+  useEffect(() => {
+    let active = true;
+    getCurrentUser()
+      .then((user) => {
+        if (!active) return;
+        if (!user) { navigate('/login'); return; }
+        setUserName(user.name || 'User');
+      })
+      .catch((error) => {
+        if (!active) return;
+        if (error.status === 401) { logout(); navigate('/login'); return; }
+        setLoadError('Could not load your profile. Please try again later.');
+      });
+    return () => { active = false; };
+  }, [navigate]);
 
   const features = [
     {
@@ -86,7 +101,7 @@ function Dashboard() {
   ];
 
   function handleLogout() {
-    localStorage.removeItem('loggedInUser');
+    logout();
     navigate('/login');
   }
 
@@ -123,7 +138,7 @@ function Dashboard() {
             <p className="welcome-label">
               YOUR PERSONAL SAFETY SPACE
             </p>
-
+            {loadError && <p className="welcome-description">{loadError}</p>}
             <h1>
               Welcome back, {userName}! 💜
             </h1>
