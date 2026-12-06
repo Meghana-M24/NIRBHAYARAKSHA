@@ -1,208 +1,139 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+
+import { checkInTimer, getActiveTimer, startTimer } from '../lib/safetyTimer';
 import './SafetyTimer.css';
+
+const DURATION_OPTIONS = [
+  { label: '5 min', value: 5 },
+  { label: '30 min', value: 30 },
+  { label: '1 hour', value: 60 },
+  { label: '2 hours', value: 120 },
+  { label: '3 hours', value: 180 },
+];
 
 function SafetyTimer() {
   const navigate = useNavigate();
-
-  const [minutes, setMinutes] = useState(5);
-  const [seconds, setSeconds] = useState(0);
+  const [active, setActive] = useState(null);
   const [selectedDuration, setSelectedDuration] = useState(5);
-  const [isRunning, setIsRunning] = useState(false);
-  const [isCompleted, setIsCompleted] = useState(false);
-
-  const timerOptions = [
-    { label: '5 min', value: 5 },
-    { label: '30 min', value: 30 },
-    { label: '1 hour', value: 60 },
-    { label: '2 hours', value: 120 },
-    { label: '3 hours', value: 180 }
-  ];
+  const [message, setMessage] = useState('');
+  const [pin, setPin] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!isRunning) return;
+    let mounted = true;
+    getActiveTimer()
+      .then((t) => { if (mounted) setActive(t || null); })
+      .catch(() => { /* ignore */ })
+      .finally(() => { if (mounted) setLoading(false); });
+    return () => { mounted = false; };
+  }, []);
 
-    const timer = setInterval(() => {
-      if (minutes === 0 && seconds === 0) {
-        setIsRunning(false);
-        setIsCompleted(true);
-      } else if (seconds === 0) {
-        setMinutes(prev => prev - 1);
-        setSeconds(59);
-      } else {
-        setSeconds(prev => prev - 1);
-      }
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [isRunning, minutes, seconds]);
-
-  const startTimer = () => {
-    if (minutes === 0 && seconds === 0) {
-      setMinutes(selectedDuration);
-      setSeconds(0);
+  async function handleStart() {
+    setError(''); setBusy(true);
+    try {
+      const t = await startTimer({ durationMinutes: selectedDuration, message: message || 'Safety timer started from app.' });
+      setActive(t);
+    } catch (err) {
+      setError(err.message || 'Could not start timer.');
+    } finally {
+      setBusy(false);
     }
+  }
 
-    setIsCompleted(false);
-    setIsRunning(true);
-  };
-
-  const pauseTimer = () => {
-    setIsRunning(false);
-  };
-
-  const resetTimer = () => {
-    setIsRunning(false);
-    setIsCompleted(false);
-    setMinutes(selectedDuration);
-    setSeconds(0);
-  };
-
-  const selectTime = (value) => {
-    setSelectedDuration(value);
-    setMinutes(value);
-    setSeconds(0);
-    setIsRunning(false);
-    setIsCompleted(false);
-  };
-
-  const formatTime = value =>
-    String(value).padStart(2, '0');
+  async function handleCheckIn() {
+    if (!active?._id) return;
+    if (!/^\d{4}$/.test(pin)) { setError('Enter your 4-digit PIN.'); return; }
+    setError(''); setBusy(true);
+    try {
+      await checkInTimer({ timerId: active._id, pin });
+      setActive(null);
+      setPin('');
+      alert('Checked in successfully. Timer cleared.');
+    } catch (err) {
+      setError(err.message || 'Check-in failed.');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <div className="timer-page">
-
       <nav className="timer-navbar">
         <h2>NIRBHAYARAKSHA</h2>
-
-        <button onClick={() => navigate('/dashboard')}>
-          ← Dashboard
-        </button>
+        <button onClick={() => navigate('/dashboard')}>← Dashboard</button>
       </nav>
 
       <main className="timer-container">
-
         <span className="timer-tag">PERSONAL SAFETY</span>
-
         <h1>Safety Timer</h1>
-
-        <p className="timer-description">
-          Set a timer for your journey or activity.
-          Stay mindful of your safety.
-        </p>
+        <p className="timer-description">Set a server-tracked safety timer. If you do not check in with your PIN before it expires, alerts/records may be triggered by backend logic.</p>
 
         <div className="timer-card">
-
           <div className="timer-icon">⏱</div>
-
-          <h2>
-            {formatTime(minutes)}:{formatTime(seconds)}
-          </h2>
-
-          <p>
-            {isCompleted
-              ? 'Your safety timer has ended.'
-              : isRunning
-              ? 'Your timer is running.'
-              : 'Your timer is ready.'}
-          </p>
-
-          {!isRunning && !isCompleted && (
-            <div className="timer-options">
-
-              {timerOptions.map(option => (
-                <button
-                  key={option.value}
-                  className={
-                    selectedDuration === option.value
-                      ? 'selected'
-                      : ''
-                  }
-                  onClick={() => selectTime(option.value)}
-                >
-                  {option.label}
-                </button>
-              ))}
-
-            </div>
+          {loading ? (
+            <p>Loading…</p>
+          ) : active ? (
+            <>
+              <h2>Active Timer</h2>
+              <p>Started: {active.startedAt ? new Date(active.startedAt).toLocaleString() : '—'}</p>
+              <p>Expires: {active.expiresAt ? new Date(active.expiresAt).toLocaleString() : '—'}</p>
+              <p style={{ marginTop: '0.5rem' }}>{active.message || ''}</p>
+              <div style={{ marginTop: '1rem' }}>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength="4"
+                  placeholder="4-digit PIN to check in"
+                  value={pin}
+                  onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+                  style={{ width: '100%', padding: '0.6rem', textAlign: 'center', letterSpacing: '0.2em' }}
+                />
+              </div>
+              <div className="timer-actions">
+                <button className="timer-start" onClick={handleCheckIn} disabled={busy}>{busy ? 'Checking…' : 'Check In Now'}</button>
+              </div>
+            </>
+          ) : (
+            <>
+              <h2>Start a Timer</h2>
+              <div className="timer-options">
+                {DURATION_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value}
+                    className={selectedDuration === opt.value ? 'selected' : ''}
+                    onClick={() => setSelectedDuration(opt.value)}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              <div style={{ margin: '0.75rem 0' }}>
+                <input
+                  type="text"
+                  placeholder="Optional note (e.g. going to market)"
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  style={{ width: '100%', padding: '0.6rem' }}
+                />
+              </div>
+              <div className="timer-actions">
+                <button className="timer-start" onClick={handleStart} disabled={busy}>{busy ? 'Starting…' : 'Start Timer'}</button>
+              </div>
+            </>
           )}
-
-          <div className="timer-actions">
-
-            {!isRunning && !isCompleted && (
-              <button
-                className="timer-start"
-                onClick={startTimer}
-              >
-                Start Timer
-              </button>
-            )}
-
-            {isRunning && (
-              <button
-                className="timer-pause"
-                onClick={pauseTimer}
-              >
-                Pause Timer
-              </button>
-            )}
-
-            {(isRunning || isCompleted ||
-              minutes !== selectedDuration || seconds !== 0) && (
-              <button
-                className="timer-reset"
-                onClick={resetTimer}
-              >
-                Reset
-              </button>
-            )}
-
-          </div>
-
-          {isCompleted && (
-            <div className="timer-completed">
-
-              <h3>⏰ Time is up!</h3>
-
-              <p>
-                Have you reached your destination safely?
-                Please confirm using your security PIN.
-              </p>
-
-              <button
-                className="timer-start"
-                onClick={() => navigate('/pin-login')}
-              >
-                Enter Security PIN →
-              </button>
-
-            </div>
-          )}
-
+          {error && <p className="timer-note">{error}</p>}
         </div>
 
         <div className="timer-information">
-
-          <h3>How does Safety Timer help?</h3>
-
-          <p>
-            Set a time before travelling or going somewhere alone.
-            When the timer ends, confirm your safety using
-            your Normal PIN or Duress PIN.
-          </p>
-
-          <p className="timer-note">
-            If you enter your Normal PIN, your Dashboard opens.
-            If you enter your Duress PIN, an emergency escalation
-            record is prepared and Discreet Mode opens.
-          </p>
-
+          <h3>How it works</h3>
+          <p>Timers are stored on the server. Use “Check In Now” with your PIN before expiry to clear it. If you used duress PIN behavior is handled server-side (client cannot detect duress).</p>
         </div>
-
       </main>
     </div>
   );
 }
 
 export default SafetyTimer;
-

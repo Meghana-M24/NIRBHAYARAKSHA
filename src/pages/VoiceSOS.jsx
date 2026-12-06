@@ -1,58 +1,36 @@
-
-import { useState, useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './VoiceSOS.css';
 
 function VoiceSOS() {
   const navigate = useNavigate();
+  const SpeechRecognition = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
+  const unsupported = !SpeechRecognition;
 
   const [listening, setListening] = useState(false);
   const [message, setMessage] = useState(
-    'Press the microphone and say your safety command.'
+    unsupported
+      ? 'Voice recognition is not supported in this browser. Try Google Chrome.'
+      : 'Press the microphone and say your safety command.'
   );
-  const [detected, setDetected] = useState(false);
-  const [countdown, setCountdown] = useState(null);
-  const [status, setStatus] = useState('idle');
-
+  const [status, setStatus] = useState(unsupported ? 'unsupported' : 'idle');
   const recognitionRef = useRef(null);
   const countdownRef = useRef(null);
 
   useEffect(() => {
-    const SpeechRecognition =
-      window.SpeechRecognition || window.webkitSpeechRecognition;
-
-    if (!SpeechRecognition) {
-      setMessage(
-        'Voice recognition is not supported in this browser. Try Google Chrome.'
-      );
-      setStatus('unsupported');
-      return;
-    }
+    if (!SpeechRecognition) return;
 
     const recognition = new SpeechRecognition();
-
     recognition.continuous = false;
     recognition.interimResults = false;
     recognition.lang = 'en-IN';
 
     recognition.onresult = (event) => {
       const spokenText = event.results[0][0].transcript.toLowerCase();
-
-      const commands = [
-        'help me',
-        'nirbhaya sos',
-        'i need help',
-        'emergency help',
-      ];
-
-      const commandFound = commands.some((command) =>
-        spokenText.includes(command)
-      );
-
+      const commands = ['help me', 'nirbhaya sos', 'i need help', 'emergency help'];
+      const commandFound = commands.some((command) => spokenText.includes(command));
       setListening(false);
-
       if (commandFound) {
-        setDetected(true);
         setStatus('detected');
         setMessage(`Command detected: "${spokenText}"`);
       } else {
@@ -62,7 +40,6 @@ function VoiceSOS() {
 
     recognition.onerror = (event) => {
       setListening(false);
-
       if (event.error === 'not-allowed') {
         setMessage('Microphone permission was denied. Allow microphone access and try again.');
       } else {
@@ -70,31 +47,22 @@ function VoiceSOS() {
       }
     };
 
-    recognition.onend = () => {
-      setListening(false);
-    };
-
+    recognition.onend = () => { setListening(false); };
     recognitionRef.current = recognition;
 
     return () => {
-      recognition.stop();
-
-      if (countdownRef.current) {
-        clearInterval(countdownRef.current);
-      }
+      try { recognition.stop(); } catch { /* ignore */ }
+      if (countdownRef.current) clearInterval(countdownRef.current);
     };
-  }, []);
+  }, [SpeechRecognition]);
 
   function startListening() {
     if (!recognitionRef.current) {
       setMessage('Voice recognition is not available in this browser.');
       return;
     }
-
-    setDetected(false);
     setStatus('listening');
     setMessage('Listening... Say "Help me" or "Nirbhaya SOS".');
-
     try {
       recognitionRef.current.start();
       setListening(true);
@@ -106,26 +74,21 @@ function VoiceSOS() {
 
   function stopListening() {
     if (recognitionRef.current) {
-      recognitionRef.current.stop();
+      try { recognitionRef.current.stop(); } catch { /* ignore */ }
     }
-
     setListening(false);
     setStatus('idle');
     setMessage('Listening stopped. You can try again.');
   }
 
   function startCountdown() {
-    setDetected(false);
     setStatus('countdown');
-    setCountdown(5);
+    setCountdownVal(5);
     setMessage('SOS activation is starting. Cancel if this was accidental.');
-
     let remaining = 5;
-
     countdownRef.current = setInterval(() => {
       remaining -= 1;
-      setCountdown(remaining);
-
+      setCountdownVal(remaining);
       if (remaining <= 0) {
         clearInterval(countdownRef.current);
         countdownRef.current = null;
@@ -135,14 +98,15 @@ function VoiceSOS() {
     }, 1000);
   }
 
+  // rename to avoid confusion
+  const [countdownVal, setCountdownVal] = useState(null);
+
   function cancelSOS() {
     if (countdownRef.current) {
       clearInterval(countdownRef.current);
       countdownRef.current = null;
     }
-
-    setCountdown(null);
-    setDetected(false);
+    setCountdownVal(null);
     setStatus('idle');
     setMessage('SOS activation cancelled.');
   }
@@ -154,26 +118,16 @@ function VoiceSOS() {
 
   return (
     <div className="voice-sos-page">
-
       <header className="voice-sos-header">
-        <button onClick={() => navigate('/dashboard')}>
-          ← Dashboard
-        </button>
-
+        <button onClick={() => navigate('/dashboard')}>← Dashboard</button>
         <h2>NIRBHAYARAKSHA</h2>
       </header>
 
       <main className="voice-sos-card">
-
         <div className="voice-sos-icon">🎙️</div>
-
         <p className="voice-sos-label">VOICE SAFETY ASSISTANT</p>
-
         <h1>Voice-Activated SOS</h1>
-
-        <p className="voice-sos-description">
-          Use your voice to begin the emergency SOS activation process.
-        </p>
+        <p className="voice-sos-description">Use your voice to begin the emergency SOS activation process.</p>
 
         <div className={`voice-status ${listening ? 'active' : ''}`}>
           {listening ? '🔴 Listening...' : '🎤 Voice assistant'}
@@ -193,27 +147,18 @@ function VoiceSOS() {
           <div className="voice-confirmation">
             <h3>Safety command detected!</h3>
             <p>Do you want to start the SOS countdown?</p>
-
             <div className="voice-action-buttons">
-              <button onClick={startCountdown}>
-                Confirm SOS
-              </button>
-
-              <button onClick={cancelSOS}>
-                Cancel
-              </button>
+              <button onClick={startCountdown}>Confirm SOS</button>
+              <button onClick={cancelSOS}>Cancel</button>
             </div>
           </div>
         )}
 
         {status === 'countdown' && (
           <div className="voice-countdown">
-            <h2>{countdown}</h2>
+            <h2>{countdownVal}</h2>
             <p>Starting SOS activation...</p>
-
-            <button onClick={cancelSOS}>
-              Cancel SOS
-            </button>
+            <button onClick={cancelSOS}>Cancel SOS</button>
           </div>
         )}
 
@@ -221,10 +166,7 @@ function VoiceSOS() {
           <div className="voice-completed">
             <h3>Demo SOS Activated</h3>
             <p>No emergency alert has been sent.</p>
-
-            <button onClick={resetPage}>
-              Try Again
-            </button>
+            <button onClick={resetPage}>Try Again</button>
           </div>
         )}
 
@@ -239,15 +181,11 @@ function VoiceSOS() {
         </div>
 
         <p className="voice-safety-note">
-          Demo feature. Microphone permission and a supported browser
-          are required. This feature does not send emergency alerts
-          or work reliably in the background.
+          Demo feature. Microphone permission and a supported browser are required. This does not send emergency alerts.
         </p>
-
       </main>
     </div>
   );
 }
 
 export default VoiceSOS;
-

@@ -1,23 +1,17 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './EmergencyEscalationHistory.css';
 
 function EmergencyEscalationHistory() {
   const navigate = useNavigate();
-
-  const [history, setHistory] = useState([]);
-
-  useEffect(() => {
+  const [history, setHistory] = useState(() => {
     try {
-      const savedHistory = JSON.parse(
-        localStorage.getItem('emergencyEscalationHistory') || '[]'
-      );
-
-      setHistory(Array.isArray(savedHistory) ? savedHistory : []);
+      const saved = JSON.parse(localStorage.getItem('emergencyEscalationHistory') || '[]');
+      return Array.isArray(saved) ? saved : [];
     } catch {
-      setHistory([]);
+      return [];
     }
-  }, []);
+  });
 
   const formatDate = (date) => {
     return new Date(date).toLocaleString();

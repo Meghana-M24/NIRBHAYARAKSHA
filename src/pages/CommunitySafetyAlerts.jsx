@@ -1,20 +1,19 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import './CommunitySafetyAlerts.css';
 
 function CommunitySafetyAlerts() {
-  const [alerts, setAlerts] = useState([]);
+  const [alerts, setAlerts] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('communityAlerts') || '[]');
+    } catch {
+      return [];
+    }
+  });
   const [category, setCategory] = useState('Suspicious Activity');
   const [location, setLocation] = useState('');
   const [description, setDescription] = useState('');
   const [severity, setSeverity] = useState('Medium');
   const [message, setMessage] = useState('');
-
-  useEffect(() => {
-    const savedAlerts = JSON.parse(
-      localStorage.getItem('communityAlerts') || '[]'
-    );
-    setAlerts(savedAlerts);
-  }, []);
 
   const submitAlert = (e) => {
     e.preventDefault();
