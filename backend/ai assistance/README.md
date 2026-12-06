@@ -2,7 +2,7 @@
 
 This folder contains the backend-only AI safety assistant for **NIRBHAYARAKSHA**.
 
-**Contributor:** Laxmirathod27 — AI assistant feature.
+**Contributor:** Laxmi — AI assistant feature.
 
 | File | Purpose |
 | --- | --- |
