@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './EmergencySOS.css';
@@ -6,12 +5,18 @@ import './EmergencySOS.css';
 function EmergencySOS() {
   const navigate = useNavigate();
 
+  const [showConfirmation, setShowConfirmation] = useState(false);
   const [sosActive, setSosActive] = useState(false);
   const [countdown, setCountdown] = useState(5);
+  const [sosCompleted, setSosCompleted] = useState(false);
 
   const [contacts] = useState(() => {
-    const saved = localStorage.getItem('trustedContacts');
-    return saved ? JSON.parse(saved) : [];
+    try {
+      const saved = localStorage.getItem('trustedContacts');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
   });
 
   useEffect(() => {
@@ -24,94 +29,177 @@ function EmergencySOS() {
     return () => clearTimeout(timer);
   }, [sosActive, countdown]);
 
+  useEffect(() => {
+    if (sosActive && countdown === 0) {
+      setSosActive(false);
+      setSosCompleted(true);
+    }
+  }, [sosActive, countdown]);
+
   const activateSOS = () => {
-    setSosActive(true);
+    setShowConfirmation(false);
+    setSosCompleted(false);
     setCountdown(5);
+    setSosActive(true);
   };
 
   const cancelSOS = () => {
+    setShowConfirmation(false);
     setSosActive(false);
+    setSosCompleted(false);
     setCountdown(5);
   };
 
   return (
     <div className="sos-page">
 
+      {/* NAVBAR */}
       <nav className="sos-navbar">
         <h2>NIRBHAYARAKSHA</h2>
 
         <button onClick={() => navigate('/dashboard')}>
-          Back to Dashboard
+          ← Dashboard
         </button>
       </nav>
 
       <main className="sos-container">
 
-        <h1>Emergency SOS</h1>
+        {/* HEADER */}
+        <div className="sos-heading">
+          <span className="sos-tag">YOUR SAFETY MATTERS</span>
 
-        <p className="sos-description">
-          Your safety matters. Activate SOS when you need
-          immediate assistance.
-        </p>
+          <h1>Emergency Assistance</h1>
 
-        <div className="sos-circle">
-          <button
-            className="sos-main-button"
-            onClick={activateSOS}
-            disabled={sosActive}
-          >
-            SOS
-            <span>HELP ME</span>
-          </button>
+          <p className="sos-description">
+            If you feel unsafe or need immediate assistance,
+            use the emergency SOS feature.
+          </p>
         </div>
 
-        {sosActive && countdown > 0 && (
-          <div className="sos-alert">
-            <h2>Emergency activation countdown</h2>
-            <h1>{countdown}</h1>
-            <p>Cancel if you activated this accidentally.</p>
+        {/* SOS BUTTON */}
+        <div className="sos-action-area">
 
-            <button onClick={cancelSOS}>
-              Cancel SOS
+          <div className="sos-circle">
+            <button
+              className="sos-main-button"
+              onClick={() => setShowConfirmation(true)}
+              disabled={sosActive || sosCompleted}
+            >
+              <strong>SOS</strong>
+              <span>EMERGENCY</span>
             </button>
           </div>
-        )}
 
-        {sosActive && countdown === 0 && (
-          <div className="sos-alert">
-            <h2>SOS countdown completed</h2>
+          <p className="sos-button-hint">
+            Press the button to request emergency assistance
+          </p>
+
+        </div>
+
+        {/* CONFIRMATION */}
+        {showConfirmation && (
+          <div className="sos-alert sos-confirmation">
+
+            <h2>Are you sure?</h2>
 
             <p>
-              This is a frontend demonstration.
-              No emergency message has been sent.
+              You are about to activate Emergency SOS.
+              A 5-second countdown will begin after confirmation.
             </p>
 
-            <button onClick={cancelSOS}>
-              Reset SOS
-            </button>
+            <div className="sos-actions">
+              <button
+                className="sos-confirm-button"
+                onClick={activateSOS}
+              >
+                Yes, Activate SOS
+              </button>
+
+              <button
+                className="sos-cancel-button"
+                onClick={() => setShowConfirmation(false)}
+              >
+                Go Back
+              </button>
+            </div>
+
           </div>
         )}
 
-        {/* TRUSTED CONTACTS */}
+        {/* COUNTDOWN */}
+        {sosActive && (
+          <div className="sos-alert sos-countdown">
 
-        <div className="sos-contacts">
+            <h2>Emergency activation countdown</h2>
 
-          <h2>Your Emergency Contacts</h2>
+            <div className="sos-count-number">
+              {countdown}
+            </div>
 
-          <p>
-            People in your safety circle who you can reach.
-          </p>
+            <p>
+              Emergency workflow is being prepared.
+              Cancel if this was accidental.
+            </p>
+
+            <button
+              className="sos-cancel-button"
+              onClick={cancelSOS}
+            >
+              Cancel Emergency
+            </button>
+
+          </div>
+        )}
+
+        {/* COMPLETED */}
+        {sosCompleted && (
+          <div className="sos-alert sos-completed">
+
+            <h2>Countdown completed</h2>
+
+            <p>
+              The frontend countdown has finished.
+              No emergency alert has been sent yet.
+              Backend integration is required to notify your contacts.
+            </p>
+
+            <button
+              className="sos-cancel-button"
+              onClick={cancelSOS}
+            >
+              Reset SOS
+            </button>
+
+          </div>
+        )}
+
+        {/* CONTACTS */}
+        <section className="sos-contacts">
+
+          <div className="sos-section-heading">
+            <h2>Emergency Contacts</h2>
+
+            <p>
+              Your trusted people who can support you.
+            </p>
+          </div>
 
           {contacts.length === 0 ? (
 
             <div className="sos-empty-contacts">
-              <p>No trusted contacts added yet.</p>
+
+              <h3>No contacts added yet</h3>
+
+              <p>
+                Add trusted people to your safety circle.
+              </p>
 
               <button
                 onClick={() => navigate('/trusted-contacts')}
               >
-                Add Trusted Contacts
+                + Add Trusted Contacts
               </button>
+
             </div>
 
           ) : (
@@ -123,7 +211,7 @@ function EmergencySOS() {
                 <div className="sos-contact-card" key={index}>
 
                   <div className="sos-contact-avatar">
-                    {contact.name.charAt(0).toUpperCase()}
+                    {contact.name?.charAt(0).toUpperCase() || '?'}
                   </div>
 
                   <div className="sos-contact-details">
@@ -147,16 +235,27 @@ function EmergencySOS() {
 
           )}
 
-        </div>
+        </section>
 
-        <div className="sos-info">
+        {/* INFORMATION */}
+        <section className="sos-info">
+
           <h3>When should you use SOS?</h3>
 
           <p>
-            Use this feature when you feel unsafe or
-            need emergency assistance.
+            Use this feature when you feel unsafe,
+            face an emergency or need immediate assistance.
+            Your emergency contacts should be informed through
+            a properly connected emergency service.
           </p>
-        </div>
+
+          <p className="sos-note">
+            Note: This version is a frontend demonstration.
+            Emergency notifications are not yet connected.
+            For immediate danger in India, call 112.
+          </p>
+
+        </section>
 
       </main>
     </div>

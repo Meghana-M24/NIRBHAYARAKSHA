@@ -1,0 +1,153 @@
+* {
+  box-sizing: border-box;
+}
+
+.escalation-page {
+  min-height: 100vh;
+  padding: 40px 18px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(135deg, #fff5fa, #f3edff);
+  font-family: Arial, sans-serif;
+  color: #51445a;
+}
+
+.escalation-card {
+  width: 100%;
+  max-width: 520px;
+  padding: 35px;
+  background: #ffffff;
+  border-radius: 22px;
+  box-shadow: 0 10px 35px rgba(133, 91, 145, 0.12);
+}
+
+.escalation-icon {
+  text-align: center;
+  font-size: 48px;
+  margin-bottom: 12px;
+}
+
+.escalation-card h1 {
+  text-align: center;
+  color: #89569a;
+  font-size: 27px;
+  margin-bottom: 12px;
+}
+
+.escalation-description {
+  text-align: center;
+  color: #8c8192;
+  font-size: 14px;
+  line-height: 1.7;
+  margin-bottom: 25px;
+}
+
+.escalation-status {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  background: #fff2f6;
+  border: 1px solid #f3dce8;
+  border-radius: 12px;
+  margin-bottom: 25px;
+}
+
+.escalation-status span {
+  color: #8c8192;
+  font-size: 13px;
+}
+
+.escalation-status strong {
+  color: #b45e78;
+  font-size: 14px;
+}
+
+.escalation-card h3 {
+  color: #80518c;
+  font-size: 16px;
+  margin: 23px 0 13px;
+}
+
+.channel-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px;
+  margin-bottom: 10px;
+  border: 1px solid #eee3f1;
+  border-radius: 11px;
+  background: #fdfaff;
+  font-size: 14px;
+}
+
+.channel-item strong {
+  color: #b17b42;
+  font-size: 12px;
+}
+
+.contact-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 14px;
+  margin-bottom: 10px;
+  border: 1px solid #eee3f1;
+  border-radius: 11px;
+  background: #fffafd;
+}
+
+.contact-item strong {
+  color: #765181;
+  font-size: 14px;
+}
+
+.contact-item span {
+  color: #776c80;
+  font-size: 13px;
+}
+
+.contact-item small {
+  color: #a092a7;
+  font-size: 12px;
+}
+
+.escalation-note {
+  margin-top: 23px;
+  padding: 13px;
+  background: #f5efff;
+  border-radius: 10px;
+  color: #80688c;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.escalation-card button {
+  width: 100%;
+  margin-top: 20px;
+  padding: 14px;
+  background: #965fa3;
+  color: white;
+  border: none;
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.escalation-card button:hover {
+  background: #784582;
+}
+
+@media (max-width: 500px) {
+  .escalation-card {
+    padding: 25px 20px;
+  }
+
+  .escalation-card h1 {
+    font-size: 23px;
+  }
+}
+

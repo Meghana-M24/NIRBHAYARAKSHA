@@ -1,1 +1,14 @@
-c:\Users\admin\Pictures\Saved Pictures\WhatsApp Image 2026-11-01 at 6.40.11 PM.jpeg
+<div className="hero-visual">
+  <img
+    src={heroImage}
+    alt="Confident woman representing women's safety"
+  />
+
+  <div className="photo-caption">
+    <span className="caption-heart">♡</span>
+    <div>
+      <strong>Feel safe. Feel confident.</strong>
+      <small>Your safety companion</small>
+    </div>
+  </div>
+</div>

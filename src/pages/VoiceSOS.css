@@ -1,0 +1,220 @@
+.voice-sos-page {
+  min-height: 100vh;
+  padding: 25px;
+  background: linear-gradient(135deg, #fff5fa, #f1edff);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.voice-sos-header {
+  width: 100%;
+  max-width: 1000px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 35px;
+}
+
+.voice-sos-header h2 {
+  color: #754b83;
+  font-size: 20px;
+  letter-spacing: 1px;
+}
+
+.voice-sos-header button {
+  background: white;
+  color: #754b83;
+  border: 1px solid #ead8ef;
+  padding: 10px 18px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.voice-sos-card {
+  width: 100%;
+  max-width: 500px;
+  padding: 40px 30px;
+  background: white;
+  border-radius: 24px;
+  box-shadow: 0 12px 35px rgba(100, 65, 120, 0.12);
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.voice-sos-icon {
+  font-size: 55px;
+  margin-bottom: 15px;
+}
+
+.voice-sos-label {
+  color: #b17bc1;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.voice-sos-card h1 {
+  color: #563c67;
+  font-size: 28px;
+  margin: 12px 0;
+}
+
+.voice-sos-description {
+  color: #82758a;
+  line-height: 1.6;
+  margin-bottom: 25px;
+}
+
+.voice-status {
+  display: inline-block;
+  padding: 10px 20px;
+  background: #f5effa;
+  color: #79578b;
+  border-radius: 25px;
+  font-size: 14px;
+  margin-bottom: 25px;
+}
+
+.voice-status.active {
+  background: #ffe8ed;
+  color: #d64d6c;
+}
+
+.voice-mic-button {
+  display: block;
+  width: 100%;
+  padding: 17px;
+  background: linear-gradient(135deg, #b77acb, #e58caf);
+  color: white;
+  border: none;
+  border-radius: 13px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.voice-mic-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.voice-confirmation,
+.voice-countdown,
+.voice-completed {
+  margin-top: 25px;
+  padding: 22px;
+  background: #faf5fc;
+  border: 1px solid #eddef2;
+  border-radius: 15px;
+}
+
+.voice-confirmation h3,
+.voice-completed h3 {
+  color: #674778;
+  margin-top: 0;
+}
+
+.voice-confirmation p,
+.voice-countdown p,
+.voice-completed p {
+  color: #82758a;
+  line-height: 1.5;
+}
+
+.voice-action-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+.voice-action-buttons button,
+.voice-countdown button,
+.voice-completed button {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.voice-action-buttons button:first-child,
+.voice-completed button {
+  background: #b77acb;
+  color: white;
+}
+
+.voice-action-buttons button:last-child,
+.voice-countdown button {
+  background: #fce8ee;
+  color: #b84d6d;
+}
+
+.voice-countdown h2 {
+  color: #d95778;
+  font-size: 55px;
+  margin: 10px 0;
+}
+
+.voice-message {
+  color: #755b80;
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 22px 0;
+}
+
+.voice-commands {
+  margin-top: 30px;
+  padding: 20px;
+  background: #fff7fa;
+  border-radius: 15px;
+  text-align: left;
+}
+
+.voice-commands h3 {
+  color: #674778;
+  text-align: center;
+  font-size: 16px;
+  margin-top: 0;
+}
+
+.voice-commands p {
+  color: #806b89;
+  background: white;
+  padding: 10px 13px;
+  border-radius: 8px;
+  margin: 8px 0;
+  font-size: 14px;
+}
+
+.voice-safety-note {
+  color: #9a8ba0;
+  font-size: 12px;
+  line-height: 1.6;
+  margin-top: 25px;
+}
+
+@media (max-width: 500px) {
+  .voice-sos-page {
+    padding: 15px;
+  }
+
+  .voice-sos-header {
+    margin-bottom: 20px;
+  }
+
+  .voice-sos-header h2 {
+    font-size: 16px;
+  }
+
+  .voice-sos-card {
+    padding: 30px 20px;
+  }
+
+  .voice-sos-card h1 {
+    font-size: 24px;
+  }
+}
+

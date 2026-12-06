@@ -1,17 +1,30 @@
-:root {
-  font-family: 'Segoe UI', Arial, sans-serif;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
 * {
+  margin: 0;
+  padding: 0;
   box-sizing: border-box;
 }
 
-body {
-  margin: 0;
-  min-width: 320px;
-  min-height: 100vh;
+html,
+body,
+#root {
+  min-height: 100%;
+  width: 100%;
 }
+
+body {
+  font-family: Arial, sans-serif;
+  background: #fff5fa;
+  color: #333;
+}
+
+a {
+  text-decoration: none;
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+

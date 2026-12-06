@@ -1,4 +1,3 @@
-
 import { Routes, Route, Link } from 'react-router-dom';
 
 import Login from './pages/Login';
@@ -7,35 +6,21 @@ import Dashboard from './pages/Dashboard';
 import Profile from './pages/Profile';
 import TrustedContacts from './pages/TrustedContacts';
 import EmergencySOS from './pages/EmergencySOS';
+import SafetyTimer from './pages/SafetyTimer';
+import SafetyResources from './pages/SafetyResources';
+import FakeCall from './pages/FakeCall';
+import VoiceSOS from './pages/VoiceSOS';
+import LiveLocation from './pages/LiveLocation';
+import SafeRoute from './pages/SafeRoute';
+import CommunitySafetyAlerts from './pages/CommunitySafetyAlerts';
 
 import './App.css';
-
-const features = [
-  {
-    icon: '🆘',
-    title: 'Emergency SOS',
-    description: 'Quickly raise an alert when you need help.',
-  },
-  {
-    icon: '📍',
-    title: 'Live Location',
-    description: 'Share your location with trusted contacts.',
-  },
-  {
-    icon: '♡',
-    title: 'Trusted Contacts',
-    description: 'Stay connected with people you trust.',
-  },
-  {
-    icon: '◷',
-    title: 'Safety Timer',
-    description: 'Set a timer and stay reassured during your journeys.',
-  },
-];
 
 function Home() {
   return (
     <div className="app">
+
+      {/* NAVBAR */}
       <nav className="navbar">
         <Link to="/" className="brand">
           <span className="brand-icon">♡</span>
@@ -43,159 +28,218 @@ function Home() {
         </Link>
 
         <div className="nav-links">
-          <a href="#home">Home</a>
           <a href="#features">Features</a>
           <a href="#how-it-works">How It Works</a>
           <a href="#about">About</a>
         </div>
 
         <div className="nav-actions">
-          <Link to="/login" className="login-btn">
-            Login
-          </Link>
-          <Link to="/signup" className="signup-btn">
-            Sign Up
-          </Link>
+          <Link to="/login" className="login-btn">Login</Link>
+          <Link to="/signup" className="signup-btn">Get Started</Link>
         </div>
       </nav>
 
-      <main>
-        <section className="hero" id="home">
-          <div className="hero-content">
-            <span className="eyebrow">
-              SAFE. SMART. EMPOWERED.
-            </span>
+      {/* HERO SECTION */}
+      <section className="hero">
 
-            <h1>
-              Your Safety,<br />
-              Our Priority<span>.</span>
-            </h1>
+        <div className="hero-content">
+          <span className="eyebrow">
+            WOMEN'S SAFETY PLATFORM
+          </span>
 
-            <p>
-              Your safety matters. Stay connected, feel confident
-              and take control of your personal safety wherever
-              life takes you.
-            </p>
+          <h1>
+            Your Safety,
+            <br />
+            <span>Our Priority.</span>
+          </h1>
 
-            <div className="hero-actions">
-              <Link to="/signup" className="primary-btn">
-                Get Started <span>→</span>
-              </Link>
+          <p>
+            A smart women's safety platform designed to help
+            you feel safer, stronger and more confident.
+            Stay connected with the people who care about you.
+          </p>
 
-              <a href="#features" className="text-btn">
-                Explore Features →
-              </a>
-            </div>
+          <div className="hero-actions">
+            <Link to="/signup" className="primary-btn">
+              Get Started →
+            </Link>
 
-            <div className="hero-note">
-              <span>♡</span>
-              Your safety. Your confidence. Your freedom.
-            </div>
+            <a href="#features" className="text-btn">
+              Explore Features
+            </a>
           </div>
 
-          <div className="hero-visual">
-            <img
-              src="/hero.png"
-              alt="NIRBHAYARAKSHA safety illustration"
-            />
+          <div className="hero-note">
+            ♡ Your safety matters. Your freedom matters.
+          </div>
+        </div>
 
-            <div className="photo-caption">
-              <span className="caption-heart">♡</span>
-              <div>
-                <strong>Move with confidence</strong>
-                <small>Your safety comes first.</small>
+        {/* CSS WOMAN ILLUSTRATION */}
+        <div className="hero-visual">
+
+          <div className="visual-circle circle-one"></div>
+          <div className="visual-circle circle-two"></div>
+
+          <div className="woman-illustration">
+
+            <div className="woman-hair"></div>
+
+            <div className="woman-head">
+              <div className="woman-face">
+                <span className="woman-eye eye-left"></span>
+                <span className="woman-eye eye-right"></span>
+                <span className="woman-smile"></span>
               </div>
             </div>
-          </div>
-        </section>
 
-        <section className="features-section" id="features">
-          <div className="section-heading">
-            <span>WHAT WE OFFER</span>
-            <h2>Your Safety Toolkit</h2>
-            <p>
-              Thoughtful tools designed to help you feel safer
-              and more confident.
-            </p>
+            <div className="woman-neck"></div>
+
+            <div className="woman-body">
+              <div className="woman-dress"></div>
+            </div>
+
           </div>
 
-          <div className="feature-grid">
-            {features.map((feature, index) => (
-              <article className="feature-card" key={feature.title}>
-                <div className={`feature-icon icon-${index}`}>
-                  {feature.icon}
-                </div>
-
-                <h3>{feature.title}</h3>
-                <p>{feature.description}</p>
-                <span className="feature-arrow">↗</span>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="how-section" id="how-it-works">
-          <div className="section-heading">
-            <span>GET STARTED</span>
-            <h2>How It Works</h2>
-            <p>
-              Three simple steps towards a more prepared journey.
-            </p>
+          {/* FLOATING GLASS CARD */}
+          <div className="floating-glass-card">
+            <div className="glass-icon">♡</div>
+            <div>
+              <strong>Your Safety Matters</strong>
+              <small>Stay safe and confident</small>
+            </div>
           </div>
 
-          <div className="steps-grid">
-            <article className="step-card">
-              <span className="step-number">01</span>
-              <h3>Create an account</h3>
-              <p>Register and set up your personal profile.</p>
-            </article>
+          <div className="floating-dot dot-one"></div>
+          <div className="floating-dot dot-two"></div>
+          <div className="floating-star">✦</div>
 
-            <article className="step-card">
-              <span className="step-number">02</span>
-              <h3>Add trusted contacts</h3>
-              <p>Choose people you can reach when needed.</p>
-            </article>
+        </div>
+      </section>
 
-            <article className="step-card">
-              <span className="step-number">03</span>
-              <h3>Explore safety tools</h3>
-              <p>Discover the features available on your dashboard.</p>
-            </article>
+      {/* FEATURES */}
+      <section className="features-section" id="features">
+
+        <div className="section-heading">
+          <span className="eyebrow">WHAT WE OFFER</span>
+          <h2>Your Safety Toolkit</h2>
+          <p>
+            Helpful features designed to support you whenever
+            you need them.
+          </p>
+        </div>
+
+        <div className="feature-grid">
+
+          <Link to="/emergency-sos" className="feature-card">
+            <div className="feature-icon">🆘</div>
+            <h3>Emergency SOS</h3>
+            <p>Quick access to your emergency safety feature.</p>
+            <span className="feature-arrow">Explore →</span>
+          </Link>
+
+          <Link to="/live-location" className="feature-card">
+            <div className="feature-icon">📍</div>
+            <h3>Live Location</h3>
+            <p>Keep trusted people informed about your location.</p>
+            <span className="feature-arrow">Explore →</span>
+          </Link>
+
+          <Link to="/trusted-contacts" className="feature-card">
+            <div className="feature-icon">👥</div>
+            <h3>Trusted Contacts</h3>
+            <p>Keep your important contacts easily accessible.</p>
+            <span className="feature-arrow">Explore →</span>
+          </Link>
+
+          <Link to="/safety-timer" className="feature-card">
+            <div className="feature-icon">⏰</div>
+            <h3>Safety Timer</h3>
+            <p>Set a timer for your personal safety check-in.</p>
+            <span className="feature-arrow">Explore →</span>
+          </Link>
+
+          <Link to="/fake-call" className="feature-card">
+            <div className="feature-icon">📞</div>
+            <h3>Fake Call</h3>
+            <p>Open a simulated incoming call screen.</p>
+            <span className="feature-arrow">Explore →</span>
+          </Link>
+
+          <Link to="/safety-resources" className="feature-card">
+            <div className="feature-icon">💗</div>
+            <h3>Safety Resources</h3>
+            <p>Explore useful safety information and resources.</p>
+            <span className="feature-arrow">Explore →</span>
+          </Link>
+
+        </div>
+      </section>
+
+      {/* HOW IT WORKS */}
+      <section className="how-section" id="how-it-works">
+
+        <div className="section-heading">
+          <span className="eyebrow">SIMPLE AND SUPPORTIVE</span>
+          <h2>How It Works</h2>
+          <p>Getting started with your safety companion is simple.</p>
+        </div>
+
+        <div className="steps-grid">
+
+          <div className="step-card">
+            <span>01</span>
+            <h3>Create Your Account</h3>
+            <p>Sign up and create your personal profile.</p>
           </div>
-        </section>
 
-        <section className="about-section" id="about">
-          <div>
-            <span className="eyebrow">
-              ABOUT NIRBHAYARAKSHA
-            </span>
-            <h2>
-              Feel confident.<br />
-              Move freely.
-            </h2>
-            <p>
-              We aim to make personal safety more accessible
-              through thoughtful technology and simple tools.
-            </p>
-
-            <Link to="/signup" className="about-btn">
-              Join Us →
-            </Link>
+          <div className="step-card">
+            <span>02</span>
+            <h3>Set Up Your Safety</h3>
+            <p>Add trusted contacts and configure your safety features.</p>
           </div>
 
-          <div className="about-art">♡</div>
-        </section>
-      </main>
+          <div className="step-card">
+            <span>03</span>
+            <h3>Stay Prepared</h3>
+            <p>Explore the available tools and use them when needed.</p>
+          </div>
 
+        </div>
+      </section>
+
+      {/* ABOUT */}
+      <section className="about-section" id="about">
+
+        <div>
+          <span className="eyebrow">ABOUT NIRBHAYARAKSHA</span>
+
+          <h2>
+            Feel confident.
+            <br />
+            Move freely.
+          </h2>
+
+          <p>
+            NIRBHAYARAKSHA is a women's safety platform created
+            to make safety tools easier to access. Our goal is
+            to encourage confidence, awareness and preparedness.
+          </p>
+
+          <Link to="/signup" className="primary-btn">
+            Join Us →
+          </Link>
+        </div>
+
+        <div className="about-art">♡</div>
+
+      </section>
+
+      {/* FOOTER */}
       <footer className="footer">
-        <Link to="/" className="brand">
-          <span className="brand-icon">♡</span>
-          NIRBHAYARAKSHA
-        </Link>
-
-        <p>Your safety. Your confidence. Your freedom.</p>
-        <span>© 2026 NIRBHAYARAKSHA</span>
+        <p>© 2026 NIRBHAYARAKSHA. All rights reserved.</p>
+        <span>Feel safe. Stay strong. 💗</span>
       </footer>
+
     </div>
   );
 }
@@ -210,6 +254,16 @@ function App() {
       <Route path="/profile" element={<Profile />} />
       <Route path="/trusted-contacts" element={<TrustedContacts />} />
       <Route path="/emergency-sos" element={<EmergencySOS />} />
+      <Route path="/safety-timer" element={<SafetyTimer />} />
+      <Route path="/safety-resources" element={<SafetyResources />} />
+      <Route path="/fake-call" element={<FakeCall />} />
+      <Route path="/voice-sos" element={<VoiceSOS />} />
+      <Route path="/live-location" element={<LiveLocation />} />
+      <Route path="/safe-route" element={<SafeRoute />} />
+      <Route
+        path="/community-safety-alerts"
+        element={<CommunitySafetyAlerts />}
+      />
     </Routes>
   );
 }

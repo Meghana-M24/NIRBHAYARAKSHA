@@ -1,20 +1,19 @@
+
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import './LiveLocation.css';
 
 function LiveLocation() {
-  const navigate = useNavigate();
-
   const [location, setLocation] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [copyMessage, setCopyMessage] = useState('');
 
   const getLocation = () => {
     setError('');
-    setLocation(null);
+    setCopyMessage('');
 
     if (!navigator.geolocation) {
-      setError('Geolocation is not supported by your browser.');
+      setError('Your browser does not support location access.');
       return;
     }
 
@@ -25,47 +24,71 @@ function LiveLocation() {
         setLocation({
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
-          accuracy: position.coords.accuracy
         });
 
         setLoading(false);
       },
-      () => {
-        setError(
-          'Unable to access your location. Please allow location permission and try again.'
-        );
+      (err) => {
         setLoading(false);
+
+        if (err.code === 1) {
+          setError('Please allow location permission in your browser.');
+        } else if (err.code === 2) {
+          setError('Location is unavailable. Please try again.');
+        } else {
+          setError('Location request timed out. Please try again.');
+        }
       },
       {
         enableHighAccuracy: true,
-        timeout: 10000
+        timeout: 15000,
+        maximumAge: 0,
       }
     );
   };
 
+  const getMapLink = () => {
+    if (!location) return '';
+
+    return `https://www.google.com/maps?q=${location.latitude},${location.longitude}`;
+  };
+
+  const shareLocation = () => {
+    if (!location) return;
+
+    const message = `My current location: ${getMapLink()}`;
+
+    const whatsappLink =
+      `https://wa.me/?text=${encodeURIComponent(message)}`;
+
+    window.location.href = whatsappLink;
+  };
+
+  const copyLocation = async () => {
+    if (!location) return;
+
+    try {
+      await navigator.clipboard.writeText(getMapLink());
+      setCopyMessage('Location link copied successfully!');
+    } catch {
+      setCopyMessage('Copy failed. Please open Google Maps and copy the link.');
+    }
+  };
+
   return (
-    <div className="location-page">
-
-      <nav className="location-navbar">
-        <h2>NIRBHAYARAKSHA</h2>
-
-        <button onClick={() => navigate('/dashboard')}>
-          Back to Dashboard
-        </button>
-      </nav>
-
-      <main className="location-container">
+    <div className="live-location-page">
+      <div className="location-card">
 
         <div className="location-icon">📍</div>
 
         <h1>Live Location</h1>
 
-        <p>
-          Find your current location and view it on the map.
+        <p className="location-subtitle">
+          Find your current location and share it with your trusted people.
         </p>
 
         <button
-          className="location-button"
+          className="get-location-btn"
           onClick={getLocation}
           disabled={loading}
         >
@@ -73,13 +96,11 @@ function LiveLocation() {
         </button>
 
         {error && (
-          <div className="location-error">
-            {error}
-          </div>
+          <p className="location-error">{error}</p>
         )}
 
         {location && (
-          <div className="location-result">
+          <div className="location-details">
 
             <h2>Your Current Location</h2>
 
@@ -91,32 +112,55 @@ function LiveLocation() {
               <strong>Longitude:</strong> {location.longitude}
             </p>
 
-            <p>
-              <strong>Accuracy:</strong> Approximately {Math.round(location.accuracy)} metres
-            </p>
+            <div className="location-map">
+              <iframe
+                title="Your current location map"
+                src={`https://www.google.com/maps?q=${location.latitude},${location.longitude}&output=embed`}
+                width="100%"
+                height="300"
+                style={{ border: 0 }}
+                loading="lazy"
+                allowFullScreen
+              />
+            </div>
+
+            <button
+              className="share-location-btn"
+              onClick={shareLocation}
+            >
+              Share on WhatsApp
+            </button>
+
+            <button
+              className="get-location-btn"
+              onClick={copyLocation}
+            >
+              Copy Location Link
+            </button>
+
+            {copyMessage && (
+              <p className="location-note">{copyMessage}</p>
+            )}
 
             <a
-              href={`https://www.google.com/maps?q=${location.latitude},${location.longitude}`}
+              className="open-map-link"
+              href={getMapLink()}
               target="_blank"
-              rel="noopener noreferrer"
+              rel="noreferrer"
             >
-              View on Google Maps
+              Open in Google Maps
             </a>
 
           </div>
         )}
 
-        <div className="location-note">
-          <p>
-            🔒 Your browser will ask permission before accessing your location.
-          </p>
-          <p>
-            This is currently a frontend demonstration.
-            Your location is not automatically shared with anyone.
-          </p>
-        </div>
+        <p className="location-note">
+          Location sharing works when you have location permission
+          and an internet connection. This shares a location snapshot,
+          not continuous live tracking.
+        </p>
 
-      </main>
+      </div>
     </div>
   );
 }
