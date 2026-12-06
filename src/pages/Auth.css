@@ -1,0 +1,260 @@
+/* AUTHENTICATION PAGES */
+
+.auth-page {
+  min-height: 100vh;
+  width: 100%;
+  background: linear-gradient(135deg, #fff5fa, #f5efff);
+  color: #42234f;
+  font-family: 'Segoe UI', Arial, sans-serif;
+  overflow-x: hidden;
+}
+
+/* NAVBAR */
+
+.auth-navbar {
+  width: 100%;
+  padding: 22px 8%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.auth-navbar .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 21px;
+  font-weight: 800;
+  color: #783b82;
+}
+
+.auth-nav-link {
+  color: #8b3d91;
+  font-weight: 700;
+}
+
+/* MAIN LAYOUT */
+
+.auth-layout {
+  min-height: calc(100vh - 100px);
+  padding: 55px 8%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 70px;
+}
+
+/* WELCOME SECTION */
+
+.auth-welcome {
+  position: relative;
+  padding: 30px 10px;
+}
+
+.auth-pill {
+  display: inline-block;
+  padding: 9px 18px;
+  background: #f9e3f2;
+  color: #a44c91;
+  border-radius: 30px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  margin-bottom: 25px;
+}
+
+.auth-welcome h1 {
+  font-size: clamp(36px, 4vw, 52px);
+  line-height: 1.2;
+  color: #42234f;
+  margin-bottom: 22px;
+}
+
+.auth-welcome p {
+  max-width: 460px;
+  color: #806d85;
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+.welcome-decoration {
+  margin-top: 35px;
+  font-size: 100px;
+  color: #dcb9e5;
+  opacity: 0.7;
+}
+
+/* FORM CARD */
+
+.auth-card {
+  width: 100%;
+  max-width: 470px;
+  justify-self: center;
+  padding: 42px;
+  background: #ffffff;
+  border: 1px solid #f2e3f1;
+  border-radius: 25px;
+  box-shadow: 0 15px 45px rgba(120, 59, 130, 0.10);
+}
+
+.auth-eyebrow {
+  color: #a44c91;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.auth-card h2 {
+  margin-top: 12px;
+  margin-bottom: 10px;
+  font-size: 29px;
+  color: #42234f;
+}
+
+.auth-description {
+  color: #907d95;
+  font-size: 14px;
+  margin-bottom: 28px;
+}
+
+/* FORM */
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.auth-form label {
+  color: #57365f;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.auth-form input {
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid #ead9ed;
+  border-radius: 12px;
+  outline: none;
+  background: #fffbfe;
+  color: #42234f;
+  font-size: 14px;
+  margin-bottom: 9px;
+}
+
+.auth-form input:focus {
+  border-color: #a44c91;
+  box-shadow: 0 0 0 3px rgba(164, 76, 145, 0.10);
+}
+
+.auth-form button {
+  width: 100%;
+  padding: 15px;
+  margin-top: 10px;
+  border: none;
+  border-radius: 30px;
+  background: #8b3d91;
+  color: white;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.auth-form button:hover {
+  background: #713078;
+  transform: translateY(-2px);
+}
+
+.form-error {
+  color: #d12e65;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* ACCOUNT SWITCH */
+
+.auth-switch {
+  margin-top: 25px;
+  text-align: center;
+  color: #806d85;
+  font-size: 14px;
+}
+
+.auth-switch a {
+  color: #9b478f;
+  font-weight: 700;
+}
+
+.auth-home {
+  display: block;
+  width: fit-content;
+  margin: 0 auto 25px;
+  color: #8b3d91;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* SIGNUP PAGE */
+
+.signup-layout {
+  padding-top: 35px;
+  padding-bottom: 35px;
+}
+
+.signup-layout .auth-card {
+  padding-top: 32px;
+  padding-bottom: 32px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 850px) {
+  .auth-layout {
+    grid-template-columns: 1fr;
+    gap: 25px;
+    padding: 35px 6%;
+  }
+
+  .auth-welcome {
+    text-align: center;
+    padding: 15px;
+  }
+
+  .auth-welcome p {
+    margin: auto;
+  }
+
+  .welcome-decoration {
+    display: none;
+  }
+
+  .auth-card {
+    max-width: 520px;
+  }
+}
+
+@media (max-width: 500px) {
+  .auth-navbar {
+    padding: 18px 5%;
+  }
+
+  .auth-navbar .brand {
+    font-size: 17px;
+  }
+
+  .auth-card {
+    padding: 27px 22px;
+  }
+
+  .auth-card h2 {
+    font-size: 25px;
+  }
+
+  .auth-welcome h1 {
+    font-size: 35px;
+  }
+}
+
