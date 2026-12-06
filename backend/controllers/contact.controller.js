@@ -1,6 +1,7 @@
 import TrustedContact, {
   RELATIONSHIPS,
 } from '../models/TrustedContact.js';
+import { sortContactsByPriority } from '../utils/contactOrder.js';
 import { logError } from '../utils/logger.js';
 
 function normalizeRelationship(value) {
@@ -10,11 +11,49 @@ function normalizeRelationship(value) {
   );
 }
 
+function parsePriority(value) {
+  if (value === undefined || value === null || value === '') {
+    return { valid: true, value: undefined };
+  }
+
+  if (typeof value !== 'number' && typeof value !== 'string') {
+    return { valid: false, value: undefined };
+  }
+
+  const priority = Number(value);
+
+  if (!Number.isInteger(priority) || priority < 1 || priority > 3) {
+    return { valid: false, value: undefined };
+  }
+
+  return { valid: true, value: priority };
+}
+
+function isDuplicatePriorityError(error) {
+  return (
+    error?.code === 11000 &&
+    Object.prototype.hasOwnProperty.call(
+      error?.keyPattern ?? {},
+      'priority'
+    )
+  );
+}
+
+function sendPriorityConflict(res) {
+  return res.status(409).json({
+    success: false,
+    message:
+      'That priority is already assigned to another trusted contact',
+  });
+}
+
 export async function listContacts(req, res) {
   try {
-    const contacts = await TrustedContact.find({
-      owner: req.user._id,
-    }).sort({ createdAt: 1 });
+    const contacts = sortContactsByPriority(
+      await TrustedContact.find({
+        owner: req.user._id,
+      })
+    );
 
     return res.status(200).json({
       success: true,
@@ -69,11 +108,23 @@ export async function createContact(req, res) {
       });
     }
 
+    const priorityResult = parsePriority(body.priority);
+
+    if (!priorityResult.valid) {
+      return res.status(400).json({
+        success: false,
+        message: 'Priority must be 1, 2, or 3',
+      });
+    }
+
     const contact = await TrustedContact.create({
       owner: req.user._id,
       name,
       phone,
       relationship,
+      ...(priorityResult.value === undefined
+        ? {}
+        : { priority: priorityResult.value }),
     });
 
     return res.status(201).json({
@@ -83,6 +134,10 @@ export async function createContact(req, res) {
       },
     });
   } catch (error) {
+    if (isDuplicatePriorityError(error)) {
+      return sendPriorityConflict(res);
+    }
+
     if (error?.name === 'ValidationError') {
       const firstError = Object.values(error.errors)[0];
 
@@ -164,6 +219,23 @@ export async function updateContact(req, res) {
       updates.relationship = relationship;
     }
 
+    if (has('priority')) {
+      if (body.priority === null || body.priority === '') {
+        updates.priority = null;
+      } else {
+        const priorityResult = parsePriority(body.priority);
+
+        if (!priorityResult.valid) {
+          return res.status(400).json({
+            success: false,
+            message: 'Priority must be 1, 2, or 3',
+          });
+        }
+
+        updates.priority = priorityResult.value;
+      }
+    }
+
     if (Object.keys(updates).length === 0) {
       return res.status(400).json({
         success: false,
@@ -194,6 +266,10 @@ export async function updateContact(req, res) {
       },
     });
   } catch (error) {
+    if (isDuplicatePriorityError(error)) {
+      return sendPriorityConflict(res);
+    }
+
     if (error?.name === 'ValidationError') {
       const firstError = Object.values(error.errors)[0];
 

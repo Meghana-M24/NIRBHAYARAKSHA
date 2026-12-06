@@ -454,7 +454,7 @@ Response `200`:
 }
 ```
 
-Contacts are sorted by creation time, oldest first.
+Contacts are sorted by escalation priority (1 highest), then by creation time, oldest first. Contacts without a priority are placed last.
 
 ---
 
@@ -466,7 +466,8 @@ Request:
 {
   "name": "Ravi Rao",
   "phone": "9876543210",
-  "relationship": "Family"
+  "relationship": "Family",
+  "priority": 1
 }
 ```
 
@@ -476,6 +477,9 @@ Rules:
 - `name` has a maximum length of 100 characters.
 - `phone` must be exactly 10 digits.
 - `relationship` must be one of the allowed values.
+- `priority` is optional and must be `1`, `2`, or `3` (1 = highest).
+  A priority can be assigned to only one contact per user. Omit it to leave
+  the contact unprioritized.
 
 Response `201`:
 
@@ -488,6 +492,7 @@ Response `201`:
       "name": "Ravi Rao",
       "phone": "9876543210",
       "relationship": "Family",
+      "priority": 1,
       "createdAt": "2026-11-08T09:10:00.000Z",
       "updatedAt": "2026-11-08T09:10:00.000Z"
     }
@@ -497,7 +502,8 @@ Response `201`:
 
 Errors:
 
-- `400`: missing field, invalid phone, or invalid relationship.
+- `400`: missing field, invalid phone, invalid relationship, or invalid priority.
+- `409`: the requested priority is already assigned to another contact.
 
 ---
 
@@ -509,9 +515,12 @@ Protected. Updates any combination of:
 {
   "name": "Ravi Rao",
   "phone": "9876543210",
-  "relationship": "Friend"
+  "relationship": "Friend",
+  "priority": 2
 }
 ```
+
+Set `"priority": null` (or an empty string) to remove a contact's priority.
 
 Response `200`:
 
@@ -535,6 +544,7 @@ Errors:
 
 - `400`: no valid fields or invalid data.
 - `404`: contact not found or not owned by the current user.
+- `409`: the requested priority is already assigned to another contact.
 
 ---
 
@@ -728,7 +738,8 @@ Rules:
 - `accuracy` is optional and must be a non-negative number.
 - `message` is optional and must not exceed 500 characters.
 
-Trusted contacts are snapshotted at trigger time.
+Trusted contacts are snapshotted at trigger time in escalation-priority
+order (1 highest), with unprioritized contacts last.
 
 Response `201`:
 

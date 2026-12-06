@@ -4,6 +4,7 @@ import User from '../models/User.js';
 import { verifyPin } from '../services/pin.service.js';
 import { createSimulatedNotifications } from '../services/notification.service.js';
 import EmergencyNotification from '../models/EmergencyNotification.js';
+import { sortContactsByPriority } from '../utils/contactOrder.js';
 import { logError } from '../utils/logger.js';
 
 const PIN_PATTERN = /^[0-9]{4}$/;
@@ -159,11 +160,11 @@ export async function triggerSos(req, res) {
       });
     }
 
-    const contacts = await TrustedContact.find({
-      owner: user._id,
-    })
-      .sort({ createdAt: 1 })
-      .select('name phone relationship');
+    const contacts = sortContactsByPriority(
+      await TrustedContact.find({
+        owner: user._id,
+      }).select('name phone relationship priority')
+    );
 
     const contactSnapshot = contacts.map((contact) => ({
       name: contact.name,
