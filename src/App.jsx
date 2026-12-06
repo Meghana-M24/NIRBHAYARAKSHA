@@ -14,6 +14,11 @@ import LiveLocation from './pages/LiveLocation';
 import SafeRoute from './pages/SafeRoute';
 import CommunitySafetyAlerts from './pages/CommunitySafetyAlerts';
 
+// Security pages
+import PinLogin from './pages/PinLogin';
+import DualPinSecurity from './pages/DualPinSecurity';
+import DiscreetMode from './pages/DiscreetMode';
+
 import './App.css';
 
 function Home() {
@@ -41,7 +46,6 @@ function Home() {
 
       {/* HERO SECTION */}
       <section className="hero">
-
         <div className="hero-content">
           <span className="eyebrow">
             WOMEN'S SAFETY PLATFORM
@@ -76,12 +80,10 @@ function Home() {
 
         {/* CSS WOMAN ILLUSTRATION */}
         <div className="hero-visual">
-
           <div className="visual-circle circle-one"></div>
           <div className="visual-circle circle-two"></div>
 
           <div className="woman-illustration">
-
             <div className="woman-hair"></div>
 
             <div className="woman-head">
@@ -97,10 +99,8 @@ function Home() {
             <div className="woman-body">
               <div className="woman-dress"></div>
             </div>
-
           </div>
 
-          {/* FLOATING GLASS CARD */}
           <div className="floating-glass-card">
             <div className="glass-icon">♡</div>
             <div>
@@ -112,13 +112,11 @@ function Home() {
           <div className="floating-dot dot-one"></div>
           <div className="floating-dot dot-two"></div>
           <div className="floating-star">✦</div>
-
         </div>
       </section>
 
       {/* FEATURES */}
       <section className="features-section" id="features">
-
         <div className="section-heading">
           <span className="eyebrow">WHAT WE OFFER</span>
           <h2>Your Safety Toolkit</h2>
@@ -177,7 +175,6 @@ function Home() {
 
       {/* HOW IT WORKS */}
       <section className="how-section" id="how-it-works">
-
         <div className="section-heading">
           <span className="eyebrow">SIMPLE AND SUPPORTIVE</span>
           <h2>How It Works</h2>
@@ -185,7 +182,6 @@ function Home() {
         </div>
 
         <div className="steps-grid">
-
           <div className="step-card">
             <span>01</span>
             <h3>Create Your Account</h3>
@@ -203,13 +199,11 @@ function Home() {
             <h3>Stay Prepared</h3>
             <p>Explore the available tools and use them when needed.</p>
           </div>
-
         </div>
       </section>
 
       {/* ABOUT */}
       <section className="about-section" id="about">
-
         <div>
           <span className="eyebrow">ABOUT NIRBHAYARAKSHA</span>
 
@@ -231,7 +225,6 @@ function Home() {
         </div>
 
         <div className="about-art">♡</div>
-
       </section>
 
       {/* FOOTER */}
@@ -248,10 +241,16 @@ function App() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
+
+      {/* Authentication */}
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
+
+      {/* Dashboard */}
       <Route path="/dashboard" element={<Dashboard />} />
       <Route path="/profile" element={<Profile />} />
+
+      {/* Safety features */}
       <Route path="/trusted-contacts" element={<TrustedContacts />} />
       <Route path="/emergency-sos" element={<EmergencySOS />} />
       <Route path="/safety-timer" element={<SafetyTimer />} />
@@ -264,6 +263,15 @@ function App() {
         path="/community-safety-alerts"
         element={<CommunitySafetyAlerts />}
       />
+
+      {/* PIN security */}
+      <Route path="/pin-login" element={<PinLogin />} />
+      <Route
+        path="/dual-pin-security"
+        element={<DualPinSecurity />}
+      />
+      <Route path="/discreet-mode" element={<DiscreetMode />} />
+
     </Routes>
   );
 }
