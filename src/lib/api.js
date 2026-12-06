@@ -3,6 +3,13 @@ const TOKEN_KEY = 'nirbhayaraksha_token';
 
 function getBaseUrl() {
   const configured = import.meta.env.VITE_API_BASE_URL;
+
+  if (import.meta.env.PROD && !configured) {
+    throw new Error(
+      'API configuration error: VITE_API_BASE_URL is not set for this build.'
+    );
+  }
+
   return (configured || DEFAULT_API_BASE_URL).replace(/\/+$/, '');
 }
 
