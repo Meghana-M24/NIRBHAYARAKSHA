@@ -40,6 +40,17 @@ const trustedContactSchema = new mongoose.Schema(
           'Relationship must be Family, Friend, Relative, Colleague, or Other',
       },
     },
+
+    // Contact priority for NIRBHAYA RAKSHA escalation/order (1 = highest).
+    // Optional for now to avoid breaking existing API flows; when set, must be 1,2, or 3
+    // and unique per owner (enforced by a sparse unique index below).
+    priority: {
+      type: Number,
+      enum: {
+        values: [1, 2, 3],
+        message: 'Priority must be 1, 2, or 3',
+      },
+    },
   },
   {
     timestamps: true,
@@ -47,6 +58,15 @@ const trustedContactSchema = new mongoose.Schema(
 );
 
 trustedContactSchema.index({ owner: 1, createdAt: 1 });
+// Prevent duplicate priorities per user only when priority is set (number). Multiple contacts without priority are allowed.
+trustedContactSchema.index(
+  { owner: 1, priority: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { priority: { $type: 'number' } },
+    name: 'unique_owner_priority_when_set',
+  }
+);
 
 trustedContactSchema.set('toJSON', {
   transform: (doc, ret) => {

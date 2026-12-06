@@ -9,10 +9,11 @@ async function testTrustedContactModel() {
     name: 'Asha',
     phone: '9876543210',
     relationship: 'Friend',
+    priority: 1,
   });
 
   await validContact.validate();
-  console.log('Valid contact passed validation.');
+  console.log('Valid contact (with priority 1) passed validation.');
   console.log(
     'JSON hides owner:',
     validContact.toJSON().owner === undefined
@@ -50,6 +51,24 @@ async function testTrustedContactModel() {
         relationship: 'Friend',
       },
       omitOwner: true,
+    },
+    {
+      label: 'Invalid priority (4)',
+      data: {
+        name: 'Asha',
+        phone: '9876543210',
+        relationship: 'Friend',
+        priority: 4,
+      },
+    },
+    {
+      label: 'Invalid priority (text)',
+      data: {
+        name: 'Asha',
+        phone: '9876543210',
+        relationship: 'Friend',
+        priority: 'high',
+      },
     },
   ];
 

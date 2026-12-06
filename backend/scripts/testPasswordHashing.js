@@ -1,16 +1,23 @@
-import 'dotenv/config';
-import mongoose from 'mongoose';
-import { connectDB } from '../config/db.js';
-import User from '../models/User.js';
+// Minimal env for model/DB tests (avoids requiring full app env beyond what's needed by loaded modules)
+process.env.NODE_ENV = process.env.NODE_ENV || 'test';
+process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-jwt-secret-at-least-32-characters-long!!';
+process.env.JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '1d';
+process.env.CORS_ORIGINS = process.env.CORS_ORIGINS || 'http://localhost:5173';
+process.env.TRUST_PROXY = process.env.TRUST_PROXY || 'false';
+process.env.LOG_LEVEL = process.env.LOG_LEVEL || 'error';
 
-const TEST_EMAIL = 'password-test@example.com';
+await import('dotenv/config');
+const { default: mongoose } = await import('mongoose');
+const { connectDB } = await import('../config/db.js');
+const { default: User } = await import('../models/User.js');
+
+const TEST_EMAIL = `password-test-${Date.now()}-${Math.random().toString(36).slice(2, 10)}@example.com`;
 const PLAIN_PASSWORD = 'CorrectHorseBatteryStaple!42';
 
 async function testPasswordHashing() {
+  let createdId = null;
   try {
     await connectDB();
-
-    await User.deleteOne({ email: TEST_EMAIL });
 
     const passwordHash = await User.hashPassword(PLAIN_PASSWORD);
 
@@ -23,15 +30,14 @@ async function testPasswordHashing() {
       email: TEST_EMAIL,
       passwordHash,
     });
+    createdId = created._id;
 
     console.log(
       'Stored hash equals generated hash:',
       created.passwordHash === passwordHash
     );
 
-    const user = await User.findOne({ email: TEST_EMAIL }).select(
-      '+passwordHash'
-    );
+    const user = await User.findOne({ _id: createdId }).select('+passwordHash');
 
     console.log(
       'Correct password matches:',
@@ -43,7 +49,7 @@ async function testPasswordHashing() {
       await user.comparePassword('wrong-password')
     );
 
-    const normalUser = await User.findOne({ email: TEST_EMAIL });
+    const normalUser = await User.findOne({ _id: createdId });
     console.log(
       'Normal query hides passwordHash:',
       normalUser.passwordHash === undefined
@@ -54,15 +60,22 @@ async function testPasswordHashing() {
       created.toJSON().passwordHash === undefined
     );
 
-    await User.deleteOne({ email: TEST_EMAIL });
-    console.log('Test user deleted.');
+    console.log('Password hashing test assertions completed.');
   } catch (error) {
     console.error('Password hashing test failed:', error.message);
+    throw error;
   } finally {
-    await User.deleteOne({ email: TEST_EMAIL }).catch(() => {});
+    if (createdId) {
+      try {
+        await User.deleteOne({ _id: createdId });
+        console.log('Cleaned up test user by _id.');
+      } catch (cleanupErr) {
+        console.error('Cleanup failed:', cleanupErr.message);
+      }
+    }
     await mongoose.connection.close();
     console.log('MongoDB connection closed.');
   }
 }
 
-testPasswordHashing();
+testPasswordHashing().catch(() => process.exit(1));
