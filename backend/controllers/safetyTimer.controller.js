@@ -26,9 +26,16 @@ function toTimerDto(timer) {
     checkedInAt: timer.checkedInAt,
     expiredAt: timer.expiredAt,
     contactCount: timer.contacts?.length ?? 0,
-    sosEventId: timer.sosEvent
-      ? timer.sosEvent.toString()
-      : null,
+    sosEventId: timer.sosEvent?._id
+      ? timer.sosEvent._id.toString()
+      : timer.sosEvent
+        ? timer.sosEvent.toString()
+        : null,
+    notificationStatus: timer.notificationStatus ?? 'unknown',
+    notificationCount:
+      typeof timer.notificationCount === 'number'
+        ? timer.notificationCount
+        : 0,
   };
 }
 
@@ -208,6 +215,56 @@ export async function getActiveSafetyTimer(req, res) {
     });
   } catch (error) {
     logError('Get safety timer error', error, req);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Internal server error',
+    });
+  }
+}
+
+export async function getLatestSafetyTimer(req, res) {
+  try {
+    const timer = await SafetyTimer.findOne({
+      user: req.user._id,
+    })
+      .sort({ createdAt: -1 })
+      .populate({
+        path: 'sosEvent',
+        select:
+          '_id status message contacts triggeredAt cancelledAt createdAt',
+      });
+
+    if (!timer) {
+      return res.status(404).json({
+        success: false,
+        message: 'No safety timer found',
+      });
+    }
+
+    const event =
+      timer.sosEvent && timer.sosEvent._id
+        ? {
+            id: timer.sosEvent._id.toString(),
+            status: timer.sosEvent.status,
+            message: timer.sosEvent.message ?? '',
+            contactCount: Array.isArray(timer.sosEvent.contacts)
+              ? timer.sosEvent.contacts.length
+              : 0,
+            triggeredAt: timer.sosEvent.triggeredAt,
+            cancelledAt: timer.sosEvent.cancelledAt ?? null,
+          }
+        : null;
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        timer: toTimerDto(timer),
+        emergencyEvent: event,
+      },
+    });
+  } catch (error) {
+    logError('Get latest safety timer error', error, req);
 
     return res.status(500).json({
       success: false,
