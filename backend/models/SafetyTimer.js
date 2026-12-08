@@ -111,6 +111,21 @@ const safetyTimerSchema = new mongoose.Schema(
       default: null,
       maxlength: 500,
     },
+
+    // Dedicated lease timestamp used to prevent concurrent recovery workers/requests
+    // from creating duplicate recovery events for the same expired unlinked timer.
+    // Cleared after reconciliation completes or becomes stale.
+    recoveryClaimedAt: {
+      type: Date,
+      default: null,
+    },
+
+    // Unique token for the active recovery claim owner. Release/ownership checks
+    // must match this token so an old claimant cannot clear or overwrite a newer lease.
+    recoveryClaimToken: {
+      type: String,
+      default: null,
+    },
   },
   {
     timestamps: true,

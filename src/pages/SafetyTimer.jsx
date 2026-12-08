@@ -12,11 +12,26 @@ const DURATION_OPTIONS = [
   { label: '3 hours', value: 180 },
 ];
 
+const EXPIRY_POLL_MS = 5000;
+
 function formatDateTime(value) {
   if (!value) return '—';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
   return date.toLocaleString();
+}
+
+function formatRemaining(seconds) {
+  const total = Math.max(0, Math.floor(seconds));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const secs = total % 60;
+
+  if (hours > 0) {
+    return `${hours}:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+
+  return `${minutes}:${String(secs).padStart(2, '0')}`;
 }
 
 function notificationOutcomeText(timer) {
@@ -55,6 +70,7 @@ function SafetyTimer() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
     let mounted = true;
@@ -81,6 +97,69 @@ function SafetyTimer() {
     };
   }, []);
 
+  const expiresAtMs = active?.expiresAt ? new Date(active.expiresAt).getTime() : NaN;
+  const hasValidExpiry = Number.isFinite(expiresAtMs);
+  const secondsLeft = hasValidExpiry
+    ? Math.max(0, Math.ceil((expiresAtMs - nowMs) / 1000))
+    : 0;
+  const isAwaitingExpiry =
+    active?.status === 'active' && hasValidExpiry && expiresAtMs <= nowMs;
+
+  useEffect(() => {
+    if (active?.status !== 'active' || !hasValidExpiry) {
+      return undefined;
+    }
+
+    const intervalId = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, [active?.status, active?.expiresAt, hasValidExpiry]);
+
+  useEffect(() => {
+    if (!isAwaitingExpiry) {
+      return undefined;
+    }
+
+    let cancelled = false;
+    let timeoutId;
+
+    async function pollLatest() {
+      try {
+        const result = await getLatestTimer();
+        if (cancelled) return;
+
+        const timer = result?.timer || null;
+        const event = result?.emergencyEvent || null;
+        setActive(timer);
+        setLatestEvent(event);
+
+        if (!timer || timer.status === 'expired' || timer.status === 'checked_in') {
+          return;
+        }
+      } catch {
+        if (cancelled) return;
+        // Transient fetch error: retry on the next interval.
+      }
+
+      if (!cancelled) {
+        timeoutId = window.setTimeout(pollLatest, EXPIRY_POLL_MS);
+      }
+    }
+
+    pollLatest();
+
+    return () => {
+      cancelled = true;
+      if (timeoutId) {
+        window.clearTimeout(timeoutId);
+      }
+    };
+  }, [isAwaitingExpiry]);
+
   async function handleStart() {
     setError('');
     if (!/^\d{4}$/.test(pin)) {
@@ -98,6 +177,7 @@ function SafetyTimer() {
       setLatestEvent(null);
       setPin('');
       setMessage('');
+      setNowMs(Date.now());
     } catch (err) {
       setError(err.message || 'Could not start timer.');
     } finally {
@@ -115,7 +195,19 @@ function SafetyTimer() {
       setLatestEvent(null);
       alert('Checked in successfully. Timer cleared.');
     } catch (err) {
-      setError(err.message || 'Check-in failed.');
+      const msg = err?.message || 'Check-in failed.';
+      setError(msg);
+
+      // If the timer expired on the server, refresh to show the backend outcome.
+      if (err?.status === 409 || /expired/i.test(msg)) {
+        try {
+          const result = await getLatestTimer();
+          setActive(result?.timer || null);
+          setLatestEvent(result?.emergencyEvent || null);
+        } catch {
+          // Keep the original check-in error visible.
+        }
+      }
     } finally {
       setBusy(false);
     }
@@ -145,19 +237,30 @@ function SafetyTimer() {
             <p>Loading…</p>
           ) : active?.status === 'active' ? (
             <>
-              <h2>Active Timer</h2>
+              <h2>{isAwaitingExpiry ? 'Timer Expired' : 'Active Timer'}</h2>
               <p>Started: {formatDateTime(active.startedAt)}</p>
               <p>Expires: {formatDateTime(active.expiresAt)}</p>
+              {!isAwaitingExpiry && (
+                <p style={{ marginTop: '0.5rem' }}>
+                  <strong>Time remaining:</strong> {formatRemaining(secondsLeft)}
+                </p>
+              )}
               <p style={{ marginTop: '0.5rem' }}>{active.message || ''}</p>
-              <div className="timer-actions">
-                <button
-                  className="timer-start"
-                  onClick={handleCheckIn}
-                  disabled={busy}
-                >
-                  {busy ? 'Checking…' : 'Check In Now'}
-                </button>
-              </div>
+              {isAwaitingExpiry ? (
+                <p className="timer-note" style={{ marginTop: '0.75rem' }}>
+                  Timer expired — checking escalation status...
+                </p>
+              ) : (
+                <div className="timer-actions">
+                  <button
+                    className="timer-start"
+                    onClick={handleCheckIn}
+                    disabled={busy}
+                  >
+                    {busy ? 'Checking…' : 'Check In Now'}
+                  </button>
+                </div>
+              )}
             </>
           ) : showExpired ? (
             <>

@@ -79,6 +79,12 @@ const emergencyNotificationSchema = new mongoose.Schema(
 
 emergencyNotificationSchema.index({ event: 1, createdAt: 1 });
 emergencyNotificationSchema.index({ user: 1, createdAt: -1 });
+// One simulated notification record per event/contact. Supports atomic upsert
+// idempotency and prevents duplicate records on concurrent/retried processing.
+emergencyNotificationSchema.index(
+  { event: 1, contactPhone: 1 },
+  { unique: true, name: 'uniq_event_contact_phone' }
+);
 
 const EmergencyNotification = mongoose.model(
   'EmergencyNotification',
