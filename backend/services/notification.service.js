@@ -26,13 +26,14 @@ function normalizeContacts(contacts) {
 }
 
 async function upsertSimulatedNotification(event, contact) {
-  const now = new Date();
   const filter = { event: event._id, contactPhone: contact.phone };
 
   try {
     const result = await EmergencyNotification.updateOne(
       filter,
       {
+        // Timestamps (createdAt/updatedAt) are managed by Mongoose schema
+        // `timestamps: true` to avoid conflicting update paths.
         $setOnInsert: {
           event: event._id,
           user: event.user,
@@ -45,8 +46,6 @@ async function upsertSimulatedNotification(event, contact) {
           providerMessageId: null,
           error: null,
           sentAt: null,
-          createdAt: now,
-          updatedAt: now,
         },
       },
       { upsert: true }
