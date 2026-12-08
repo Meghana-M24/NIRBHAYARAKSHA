@@ -2,6 +2,7 @@ import SafetyTimer from '../models/SafetyTimer.js';
 import TrustedContact from '../models/TrustedContact.js';
 import User from '../models/User.js';
 import { verifyPin } from '../services/pin.service.js';
+import { expireOverdueSafetyTimer } from '../services/safetyTimer.service.js';
 import { logError } from '../utils/logger.js';
 
 const PIN_PATTERN = /^[0-9]{4}$/;
@@ -223,17 +224,46 @@ export async function getActiveSafetyTimer(req, res) {
   }
 }
 
+async function loadLatestTimerForUser(userId) {
+  return SafetyTimer.findOne({
+    user: userId,
+  })
+    .sort({ createdAt: -1 })
+    .populate({
+      path: 'sosEvent',
+      select:
+        '_id status message contacts triggeredAt cancelledAt createdAt',
+    });
+}
+
 export async function getLatestSafetyTimer(req, res) {
   try {
-    const timer = await SafetyTimer.findOne({
-      user: req.user._id,
-    })
-      .sort({ createdAt: -1 })
-      .populate({
-        path: 'sosEvent',
-        select:
-          '_id status message contacts triggeredAt cancelledAt createdAt',
+    let timer = await loadLatestTimerForUser(req.user._id);
+
+    if (!timer) {
+      return res.status(404).json({
+        success: false,
+        message: 'No safety timer found',
       });
+    }
+
+    const now = new Date();
+    const expiresAt =
+      timer.expiresAt instanceof Date
+        ? timer.expiresAt
+        : new Date(timer.expiresAt);
+
+    if (
+      timer.status === 'active' &&
+      !Number.isNaN(expiresAt.getTime()) &&
+      expiresAt <= now
+    ) {
+      await expireOverdueSafetyTimer(timer._id, now);
+      timer = await loadLatestTimerForUser(req.user._id);
+    } else if (timer.status === 'expired' && !timer.sosEvent) {
+      await expireOverdueSafetyTimer(timer._id, now);
+      timer = await loadLatestTimerForUser(req.user._id);
+    }
 
     if (!timer) {
       return res.status(404).json({

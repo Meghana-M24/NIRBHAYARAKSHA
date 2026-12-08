@@ -60,6 +60,14 @@ const emergencyEventSchema = new mongoose.Schema(
       index: true,
     },
 
+    // Optional link to the SafetyTimer that produced this event.
+    // Used as a DB-enforced idempotency key for timer-expiry recovery/creation.
+    // Omitted for ordinary manual SOS events (must not be stored as explicit null).
+    sourceSafetyTimer: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'SafetyTimer',
+    },
+
     status: {
       type: String,
       enum: ['active', 'cancelled', 'resolved'],
@@ -107,6 +115,17 @@ const emergencyEventSchema = new mongoose.Schema(
 );
 
 emergencyEventSchema.index({ user: 1, triggeredAt: -1 });
+// DB-enforced idempotency: at most one emergency event per source SafetyTimer.
+// Partial index applies only to real ObjectId values, so ordinary SOS events
+// (field missing) are not indexed and cannot collide on null.
+emergencyEventSchema.index(
+  { sourceSafetyTimer: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { sourceSafetyTimer: { $type: 'objectId' } },
+    name: 'uniq_source_safety_timer',
+  }
+);
 
 const EmergencyEvent = mongoose.model(
   'EmergencyEvent',
