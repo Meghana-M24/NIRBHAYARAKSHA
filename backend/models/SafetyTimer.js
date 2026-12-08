@@ -93,6 +93,24 @@ const safetyTimerSchema = new mongoose.Schema(
       ref: 'EmergencyEvent',
       default: null,
     },
+
+    notificationStatus: {
+      type: String,
+      enum: ['not_applicable', 'simulated', 'failed', 'unknown'],
+      default: 'unknown',
+    },
+
+    notificationCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
+    notificationError: {
+      type: String,
+      default: null,
+      maxlength: 500,
+    },
   },
   {
     timestamps: true,
