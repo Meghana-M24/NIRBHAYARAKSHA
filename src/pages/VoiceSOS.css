@@ -196,6 +196,70 @@
   margin-top: 25px;
 }
 
+
+.voice-pin-field {
+  margin-top: 18px;
+  text-align: left;
+}
+
+.voice-pin-field label {
+  display: block;
+  color: #674778;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.voice-pin-field input {
+  width: 100%;
+  padding: 14px 12px;
+  border: 1px solid #ead8ef;
+  border-radius: 10px;
+  font-size: 20px;
+  letter-spacing: 0.35em;
+  text-align: center;
+  color: #563c67;
+  background: #fff;
+  box-sizing: border-box;
+}
+
+.voice-pin-field input:focus {
+  outline: none;
+  border-color: #b77acb;
+  box-shadow: 0 0 0 3px rgba(183, 122, 203, 0.12);
+}
+
+.voice-pin-field input:disabled {
+  background: #f8f3fa;
+  color: #9a8ba0;
+}
+
+.voice-error {
+  color: #c44f6f;
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 12px 0 0;
+}
+
+.voice-result-line {
+  margin: 10px 0;
+}
+
+.voice-result-note {
+  font-size: 13px;
+  color: #7f6d88;
+  margin-top: 14px;
+}
+
+.voice-result-error {
+  border-color: #f2d7de;
+  background: #fff8fa;
+}
+
+.voice-result-error h3 {
+  color: #b84d6d;
+}
+
 @media (max-width: 500px) {
   .voice-sos-page {
     padding: 15px;
