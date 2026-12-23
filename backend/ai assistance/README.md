@@ -13,8 +13,9 @@ This folder contains the backend-only AI safety assistant for **NIRBHAYARAKSHA**
 ## Setup
 
 - Set `GEMINI_API_KEY` in `backend/.env` (or in the platform secret manager in production).
-- `GEMINI_MODEL` is optional and defaults to `gemini-3.6-flash`.
-- `MINIMAL` thinking is requested only for `gemini-3.6-flash`; other model IDs are sent without an explicit thinking level.
+- `GEMINI_MODEL` is optional and defaults to `gemini-3.5-flash-lite` (GA, free-tier-capable, low latency; `gemini-3.6-flash` is blocked for new/inactive projects).
+- `MINIMAL` thinking is requested for `gemini-3.5-flash-lite`, `gemini-3.6-flash`, and `gemini-helium`; other model IDs use provider defaults.
+- Upstream calls have a bounded 30-second timeout and emit phase-level diagnostic logs (model, status, timing, request ID) without logging keys, tokens, or conversation content.
 - Without a key, `POST /api/ai/assistant` returns `503`.
 - The endpoint accepts an optional bounded `history` array (up to 10 messages, each up to 2000 characters) with `user` or `assistant` roles. The server keeps its own system prompt and never accepts client-supplied system instructions.
 - Run the focused AI tests with `npm run test:ai` from `backend/`.

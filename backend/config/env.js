@@ -27,7 +27,10 @@ const TRUST_PROXY_NAMED_RANGES = new Set([
   'linklocal',
   'uniquelocal',
 ]);
-const DEFAULT_GEMINI_MODEL = 'gemini-3.6-flash';
+// gemini-3.5-flash-lite is a GA, free-tier-capable, low-latency model with
+// MINIMAL thinking by default. gemini-3.6-flash is blocked for new/inactive
+// projects and is scheduled for shutdown on 2027-01-28.
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const PLACEHOLDER_GEMINI_KEYS = new Set([
   'replace-with-your-gemini-api-key',
   'your-gemini-api-key',
@@ -184,10 +187,17 @@ function parseLogLevel(value) {
   return logLevel;
 }
 
-function parseTrustProxy(value) {
+function parseTrustProxy(value, isRender) {
   const raw = value?.trim();
 
-  if (raw === undefined || raw === '' || raw === 'false') {
+  if (raw === undefined || raw === '') {
+    // Render's load balancer is one trusted reverse-proxy hop that sets
+    // X-Forwarded-For with the real client IP. Trust exactly one hop so
+    // express-rate-limit and req.ip work correctly; never trust all proxies.
+    return isRender ? 1 : false;
+  }
+
+  if (raw === 'false') {
     return false;
   }
 
@@ -293,7 +303,10 @@ const corsOrigins = parseCorsOrigins(
   process.env.CORS_ORIGINS,
   nodeEnv
 );
-const trustProxy = parseTrustProxy(process.env.TRUST_PROXY);
+const trustProxy = parseTrustProxy(
+  process.env.TRUST_PROXY,
+  process.env.RENDER === 'true'
+);
 const logLevel = parseLogLevel(process.env.LOG_LEVEL);
 const geminiApiKey = parseGeminiApiKey(
   process.env.GEMINI_API_KEY,

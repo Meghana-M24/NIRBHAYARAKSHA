@@ -13,7 +13,8 @@
     "check:env": "node scripts/check-env.js",
     "check:syntax": "node scripts/check-syntax.js",
     "check": "npm run check:syntax && npm run check:env",
-    "test:ai": "node --test test/ai.no-key.test.js test/ai.gemini.test.js test/ai.model-config.test.js"
+    "test:ai": "node --test test/ai.no-key.test.js test/ai.gemini.test.js test/ai.model-config.test.js",
+    "test:proxy": "node --test test/proxy.config.test.js"
   },
   "keywords": [],
   "author": "",

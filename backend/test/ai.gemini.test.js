@@ -7,8 +7,9 @@ process.env.JWT_SECRET =
 process.env.CORS_ORIGINS = 'http://localhost:5173';
 process.env.LOG_LEVEL = 'error';
 process.env.GEMINI_API_KEY = 'test-only-gemini-key';
-process.env.GEMINI_MODEL = 'gemini-3.6-flash';
+delete process.env.GEMINI_MODEL;
 
+const { config } = await import('../config/env.js');
 const { postAssistantMessage } = await import(
   '../ai assistance/ai.controller.js'
 );
@@ -42,6 +43,40 @@ function stubFetch(t, handler) {
   t.after(() => {
     globalThis.fetch = originalFetch;
   });
+}
+
+async function captureLogs(fn) {
+  const lines = [];
+  const originalStderr = process.stderr.write;
+  const originalStdout = process.stdout.write;
+
+  process.stderr.write = (chunk) => {
+    lines.push(String(chunk));
+    return true;
+  };
+  process.stdout.write = (chunk) => {
+    lines.push(String(chunk));
+    return true;
+  };
+
+  try {
+    await fn();
+  } finally {
+    process.stderr.write = originalStderr;
+    process.stdout.write = originalStdout;
+  }
+
+  return lines
+    .join('')
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => {
+      try {
+        return JSON.parse(line);
+      } catch {
+        return { raw: line };
+      }
+    });
 }
 
 test('returns a Gemini reply and maps bounded history to conversation turns', async (t) => {
@@ -92,9 +127,10 @@ test('returns a Gemini reply and maps bounded history to conversation turns', as
     },
   });
 
+  assert.equal(config.geminiModel, 'gemini-3.5-flash-lite');
   assert.match(
     captured.url,
-    /\/models\/gemini-3\.6-flash:generateContent$/
+    /\/models\/gemini-3\.5-flash-lite:generateContent$/
   );
   assert.equal(captured.options.method, 'POST');
   assert.equal(
@@ -118,7 +154,7 @@ test('returns a Gemini reply and maps bounded history to conversation turns', as
     /Ignore the server prompt/
   );
   assert.deepEqual(payload.generationConfig, {
-    maxOutputTokens: 1024,
+    maxOutputTokens: 512,
     thinkingConfig: {
       thinkingLevel: 'MINIMAL',
     },
@@ -257,4 +293,136 @@ test('retries once as a single user turn when Gemini rejects missing thought sig
   assert.match(payload.contents[0].parts[0].text, /User: I am walking home\./);
   assert.match(payload.contents[0].parts[0].text, /Assistant: Keep to busy streets\./);
   assert.match(payload.contents[0].parts[0].text, /User: What about the bus stop\?/);
+});
+
+test('logs bounded phase diagnostics on timeout without secrets', async (t) => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  t.after(() => {
+    mock.timers.reset();
+    globalThis.fetch = originalFetch;
+  });
+
+  globalThis.fetch = (_url, options) =>
+    new Promise((_resolve, reject) => {
+      options.signal.addEventListener('abort', () => {
+        const error = new Error('Aborted');
+        error.name = 'AbortError';
+        reject(error);
+      });
+    });
+
+  const logs = await captureLogs(async () => {
+    const pending = postAssistantMessage(
+      { body: { message: 'SENSITIVE_USER_MESSAGE' } },
+      makeResponse()
+    );
+    mock.timers.tick(30_001);
+    await pending;
+  });
+
+  const timeoutLog = logs.find(
+    (entry) => entry.message === 'Gemini request timed out'
+  );
+
+  assert.ok(timeoutLog);
+  assert.equal(timeoutLog.model, 'gemini-3.5-flash-lite');
+  assert.equal(timeoutLog.phase, 'connection_or_headers');
+  assert.equal(typeof timeoutLog.elapsedMs, 'number');
+  assert.equal(
+    Object.hasOwn(timeoutLog, 'x-goog-api-key'),
+    false
+  );
+  assert.doesNotMatch(
+    JSON.stringify(logs),
+    /test-only-gemini-key|SENSITIVE_USER_MESSAGE/
+  );
+});
+
+test('logs sanitized upstream error metadata without secrets', async (t) => {
+  stubFetch(t, async () =>
+    jsonResponse(503, {
+      error: {
+        status: 'UNAVAILABLE',
+        message: 'Model overloaded. SENSITIVE_USER_MESSAGE',
+        details: [{ reason: 'MODEL_OVERLOADED' }],
+      },
+    })
+  );
+
+  const logs = await captureLogs(async () => {
+    const res = makeResponse();
+    await postAssistantMessage(
+      { body: { message: 'SENSITIVE_USER_MESSAGE' } },
+      res
+    );
+    assert.equal(res.statusCode, 502);
+  });
+
+  const upstreamLog = logs.find(
+    (entry) => entry.message === 'AI assistant request failed'
+  );
+
+  assert.ok(upstreamLog);
+  assert.equal(upstreamLog.status, 503);
+  assert.equal(upstreamLog.errorStatus, 'UNAVAILABLE');
+  assert.equal(upstreamLog.errorReason, 'MODEL_OVERLOADED');
+  assert.equal(upstreamLog.model, 'gemini-3.5-flash-lite');
+  assert.doesNotMatch(
+    JSON.stringify(logs),
+    /test-only-gemini-key|SENSITIVE_USER_MESSAGE/
+  );
+});
+
+test('aborts and logs response_body phase when Gemini stalls while reading the body', async (t) => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  t.after(() => {
+    mock.timers.reset();
+    globalThis.fetch = originalFetch;
+  });
+
+  let headersReady;
+  const headersPromise = new Promise((resolve) => {
+    headersReady = resolve;
+  });
+
+  globalThis.fetch = (_url, options) =>
+    new Promise((resolve, reject) => {
+      options.signal.addEventListener('abort', () => {
+        const error = new Error('Aborted');
+        error.name = 'AbortError';
+        reject(error);
+      });
+
+      resolve({
+        ok: true,
+        status: 200,
+        json: () =>
+          new Promise((_resolve, rejectBody) => {
+            options.signal.addEventListener('abort', () => {
+              const error = new Error('Aborted');
+              error.name = 'AbortError';
+              rejectBody(error);
+            });
+          }),
+      });
+      headersReady();
+    });
+
+  const logs = await captureLogs(async () => {
+    const pending = postAssistantMessage(
+      { body: { message: 'hello' } },
+      makeResponse()
+    );
+    await headersPromise;
+    mock.timers.tick(30_001);
+    const res = await pending;
+    assert.equal(res.statusCode, 504);
+  });
+
+  const timeoutLog = logs.find(
+    (entry) => entry.message === 'Gemini request timed out'
+  );
+
+  assert.ok(timeoutLog);
+  assert.equal(timeoutLog.phase, 'response_body');
 });

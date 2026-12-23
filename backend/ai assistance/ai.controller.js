@@ -2,7 +2,7 @@ import {
   askGemini,
   isGeminiConfigured,
 } from './gemini.service.js';
-import { logError } from '../utils/logger.js';
+import { logError, logger } from '../utils/logger.js';
 
 const MAX_MESSAGE_LENGTH = 1000;
 const MAX_HISTORY_MESSAGES = 10;
@@ -93,7 +93,9 @@ export async function postAssistantMessage(req, res) {
   }
 
   try {
-    const reply = await askGemini(message, parsedHistory.history);
+    const reply = await askGemini(message, parsedHistory.history, {
+      requestId: req?.id,
+    });
 
     return res.status(200).json({
       success: true,
@@ -104,7 +106,11 @@ export async function postAssistantMessage(req, res) {
     });
   } catch (error) {
     if (error?.code === 'AI_TIMEOUT') {
-      logError('AI assistant request timed out', error, req);
+      // Diagnostics contain only model, phase, elapsedMs, and requestId.
+      logger.error('AI assistant request timed out', {
+        requestId: req?.id,
+        ...error?.diagnostics,
+      });
 
       return res.status(504).json({
         success: false,
@@ -128,7 +134,11 @@ export async function postAssistantMessage(req, res) {
       error?.code === 'AI_EMPTY_RESPONSE' ||
       error?.code === 'AI_REQUEST_FAILED'
     ) {
-      logError('AI assistant request failed', error, req);
+      logger.error('AI assistant request failed', {
+        requestId: req?.id,
+        errorCode: error?.code,
+        ...error?.diagnostics,
+      });
 
       return res.status(502).json({
         success: false,

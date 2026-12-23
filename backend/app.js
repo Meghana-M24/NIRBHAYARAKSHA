@@ -21,6 +21,9 @@ import aiRoutes from './ai assistance/ai.routes.js';
 
 const app = express();
 
+// On Render, config.trustProxy defaults to 1 (one trusted load-balancer hop),
+// which lets express-rate-limit identify clients from X-Forwarded-For without
+// the ERR_ERL_UNEXPECTED_X_FORWARDED_FOR validation error or trusting all hops.
 app.set('trust proxy', config.trustProxy);
 
 app.disable('x-powered-by');
