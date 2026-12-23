@@ -2,7 +2,9 @@ import { config } from '../config/env.js';
 
 const GEMINI_BASE_URL =
   'https://generativelanguage.googleapis.com/v1beta/models';
-const REQUEST_TIMEOUT_MS = 10_000;
+// Gemini 3.x Flash can occasionally take longer than 10s to respond,
+// especially with thinking enabled or on a cold network connection.
+const REQUEST_TIMEOUT_MS = 30_000;
 
 const SYSTEM_PROMPT = [
   "You are the NIRBHAYARAKSHA safety assistant.",
@@ -79,6 +81,67 @@ function buildContents(message, history) {
   return contents;
 }
 
+function buildSingleTurnContents(message, history) {
+  const lines = [];
+
+  for (const entry of history) {
+    const role = GEMINI_ROLE_BY_APP_ROLE[entry?.role];
+    const text =
+      typeof entry?.text === 'string' ? entry.text.trim() : '';
+
+    if (!role || !text) {
+      continue;
+    }
+
+    if (lines.length === 0 && role === 'model') {
+      continue;
+    }
+
+    lines.push(`${role === 'user' ? 'User' : 'Assistant'}: ${text}`);
+  }
+
+  lines.push(`User: ${message}`);
+
+  return [{ role: 'user', parts: [{ text: lines.join('\n\n') }] }];
+}
+
+async function readErrorDetail(response) {
+  try {
+    const body = await response.json();
+    return body?.error?.message ?? '';
+  } catch {
+    return '';
+  }
+}
+
+async function callGemini(url, contents) {
+  const controller = new AbortController();
+  const timeout = setTimeout(
+    () => controller.abort(),
+    REQUEST_TIMEOUT_MS
+  );
+
+  try {
+    return await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': config.geminiApiKey,
+      },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: SYSTEM_PROMPT }],
+        },
+        contents,
+        generationConfig: buildGenerationConfig(config.geminiModel),
+      }),
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export function isGeminiConfigured() {
   return config.hasGemini;
 }
@@ -94,39 +157,33 @@ export async function askGemini(message, history = []) {
     config.geminiModel
   )}:generateContent`;
 
-  const controller = new AbortController();
-  const timeout = setTimeout(
-    () => controller.abort(),
-    REQUEST_TIMEOUT_MS
-  );
-
   try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': config.geminiApiKey,
-      },
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [{ text: SYSTEM_PROMPT }],
-        },
-        contents: buildContents(message, history),
-        generationConfig: buildGenerationConfig(config.geminiModel),
-      }),
-      signal: controller.signal,
-    });
+    let response = await callGemini(
+      url,
+      buildContents(message, history)
+    );
+
+    let detail = response.ok ? '' : await readErrorDetail(response);
 
     if (!response.ok) {
-      let detail = '';
+      // Gemini 3 with MINIMAL thinking requires thought signatures for
+      // multi-turn content. If the upstream rejects history without them,
+      // retry once with the prior turns flattened into a single user turn.
+      const retryAsSingleTurn =
+        response.status === 400 &&
+        /thought[_ ]?signature/i.test(detail) &&
+        history.length > 0;
 
-      try {
-        const body = await response.json();
-        detail = body?.error?.message ?? '';
-      } catch {
-        detail = '';
+      if (retryAsSingleTurn) {
+        response = await callGemini(
+          url,
+          buildSingleTurnContents(message, history)
+        );
+        detail = response.ok ? '' : await readErrorDetail(response);
       }
+    }
 
+    if (!response.ok) {
       const error = new Error(
         `Gemini request failed with status ${response.status}` +
           (detail ? `: ${detail}` : '')
@@ -155,7 +212,9 @@ export async function askGemini(message, history = []) {
     return reply;
   } catch (error) {
     if (error?.name === 'AbortError') {
-      const wrapped = new Error('Gemini request timed out');
+      const wrapped = new Error(
+        `Gemini request timed out after ${REQUEST_TIMEOUT_MS}ms`
+      );
       wrapped.code = 'AI_TIMEOUT';
       throw wrapped;
     }
@@ -168,7 +227,5 @@ export async function askGemini(message, history = []) {
     wrapped.code = 'AI_REQUEST_FAILED';
     wrapped.cause = error;
     throw wrapped;
-  } finally {
-    clearTimeout(timeout);
   }
 }
