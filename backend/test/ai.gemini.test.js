@@ -192,7 +192,7 @@ test('maps a Gemini timeout to 504', async (t) => {
     makeResponse()
   );
 
-  mock.timers.tick(10_001);
+  mock.timers.tick(30_001);
 
   const res = await pending;
 
@@ -201,4 +201,60 @@ test('maps a Gemini timeout to 504', async (t) => {
     success: false,
     message: 'AI assistant request timed out',
   });
+});
+
+test('retries once as a single user turn when Gemini rejects missing thought signatures', async (t) => {
+  let attempts = 0;
+  let captured;
+
+  stubFetch(t, async (url, options) => {
+    attempts += 1;
+    captured = { url, options };
+
+    if (attempts === 1) {
+      return jsonResponse(400, {
+        error: {
+          message:
+            'MINIMAL thinking requires thought signatures in multi-turn conversations.',
+        },
+      });
+    }
+
+    return jsonResponse(200, {
+      candidates: [
+        {
+          content: {
+            parts: [{ text: 'Stay in a well-lit area.' }],
+          },
+        },
+      ],
+    });
+  });
+
+  const res = makeResponse();
+
+  await postAssistantMessage(
+    {
+      body: {
+        message: 'What about the bus stop?',
+        history: [
+          { role: 'user', text: 'I am walking home.' },
+          { role: 'assistant', text: 'Keep to busy streets.' },
+        ],
+      },
+    },
+    res
+  );
+
+  assert.equal(attempts, 2);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.data.reply, 'Stay in a well-lit area.');
+
+  const payload = JSON.parse(captured.options.body);
+
+  assert.equal(payload.contents.length, 1);
+  assert.equal(payload.contents[0].role, 'user');
+  assert.match(payload.contents[0].parts[0].text, /User: I am walking home\./);
+  assert.match(payload.contents[0].parts[0].text, /Assistant: Keep to busy streets\./);
+  assert.match(payload.contents[0].parts[0].text, /User: What about the bus stop\?/);
 });

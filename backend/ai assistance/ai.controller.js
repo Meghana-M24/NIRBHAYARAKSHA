@@ -104,6 +104,8 @@ export async function postAssistantMessage(req, res) {
     });
   } catch (error) {
     if (error?.code === 'AI_TIMEOUT') {
+      logError('AI assistant request timed out', error, req);
+
       return res.status(504).json({
         success: false,
         message: 'AI assistant request timed out',
