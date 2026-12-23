@@ -73,7 +73,7 @@ test('does not send MINIMAL thinking to a model that does not support it', async
   const payload = JSON.parse(captured.options.body);
 
   assert.deepEqual(payload.generationConfig, {
-    maxOutputTokens: 1024,
+    maxOutputTokens: 512,
   });
   assert.equal(
     Object.hasOwn(payload.generationConfig, 'thinkingConfig'),

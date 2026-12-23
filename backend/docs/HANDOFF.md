@@ -189,8 +189,12 @@ The two Redocly warnings about `localhost` and `example.com` are expected becaus
 | `JWT_SECRET` | Yes | None in templates | At least 32 characters. Placeholder values are rejected in production. Never print or commit it. |
 | `JWT_EXPIRES_IN` | No | `1d` | Format such as `60s`, `30m`, `12h`, or `1d`. |
 | `CORS_ORIGINS` | Yes in production | Four local frontend origins | Comma-separated exact origins. No `*`, paths, or trailing slashes. |
-| `TRUST_PROXY` | No | `false` | `false`, a positive hop count, or trusted IPs/subnets. `true` is rejected to prevent spoofed forwarded headers. |
+| `TRUST_PROXY` | No | `1` on Render; `false` otherwise | `false`, a positive hop count, or trusted IPs/subnets. `true` is rejected to prevent spoofed forwarded headers. |
 | `LOG_LEVEL` | No | `info` | `error`, `warn`, `info`, or `debug`. Health-check successes log at `debug`. |
+| `GEMINI_API_KEY` | For AI assistant | None | Secret key for `POST /api/ai/assistant`; without it the endpoint returns `503`. |
+| `GEMINI_MODEL` | No | `gemini-3.5-flash-lite` | Fast, free-tier-capable GA model. `gemini-3.6-flash` is blocked for new/inactive projects. |
+
+On Render (`RENDER=true`), `TRUST_PROXY` defaults to `1` (one trusted reverse-proxy hop) when unset, so `express-rate-limit` resolves real client IPs from `X-Forwarded-For`. Explicit `TRUST_PROXY` still overrides this; `true` is rejected.
 
 Templates:
 

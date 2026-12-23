@@ -55,5 +55,8 @@ jobs:
       - name: Run focused AI tests
         run: npm run test:ai
 
+      - name: Run proxy configuration tests
+        run: npm run test:proxy
+
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high

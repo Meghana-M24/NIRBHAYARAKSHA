@@ -29,10 +29,10 @@ Use `backend/.env.production.example` as the template. It contains placeholders 
 | `JWT_SECRET` | Yes | 128 random hex characters | At least 32 characters. The development placeholder is rejected in production. |
 | `JWT_EXPIRES_IN` | No | `1d` | Accepted formats: `60s`, `30m`, `12h`, `1d`. |
 | `CORS_ORIGINS` | Yes in production | `https://app.example.com` | Comma-separated exact HTTPS origins. No wildcard, path, or trailing slash. |
-| `TRUST_PROXY` | No | `1` | `false` (default), a proxy hop count, or a comma-separated list of trusted IPs/subnets. `true` is rejected. |
+| `TRUST_PROXY` | No | `1` on Render; `false` otherwise | `false`, a proxy hop count, or a comma-separated list of trusted IPs/subnets. `true` is rejected. Render sets `RENDER=true`, so one trusted proxy hop is used automatically when `TRUST_PROXY` is unset. |
 | `LOG_LEVEL` | No | `info` | One of `error`, `warn`, `info`, `debug`. |
 | `GEMINI_API_KEY` | For AI assistant | `AIza...` | Secret key for `POST /api/ai/assistant`. Without it the endpoint returns `503`. Placeholder values are rejected in production. |
-| `GEMINI_MODEL` | No | `gemini-3.6-flash` | Gemini model id used by the AI assistant. |
+| `GEMINI_MODEL` | No | `gemini-3.5-flash-lite` | Gemini model id used by the AI assistant. Do not set `gemini-3.6-flash` on new/inactive projects (blocked since 2026-11-19, shutdown 2027-01-28). |
 
 `backend/config/env.js` validates `NODE_ENV`, `PORT`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `CORS_ORIGINS`, `TRUST_PROXY`, `LOG_LEVEL`, `GEMINI_API_KEY`, and `GEMINI_MODEL`.
 
@@ -238,12 +238,12 @@ Configure the proxy to forward:
 
 ### Configure `trust proxy`
 
-Set `TRUST_PROXY` so Express and the rate limiters see the real client IP instead of the proxy's IP. Without it, every client behind the proxy shares one rate-limit bucket.
+Set `TRUST_PROXY` so Express and the rate limiters see the real client IP instead of the proxy's IP. Without it, `express-rate-limit` logs `ERR_ERL_UNEXPECTED_X_FORWARDED_FOR` when a proxy sends `X-Forwarded-For`, and every client shares one rate-limit bucket. On Render, `RENDER=true` is set automatically, so `config.trustProxy` defaults to `1` (one trusted load-balancer hop) when `TRUST_PROXY` is unset; this is equivalent to explicitly setting `TRUST_PROXY=1`. Never use `true`.
 
 | `TRUST_PROXY` value | When to use it |
 | --- | --- |
-| `false` | Clients connect directly, with no proxy in front of the API. This is the default. |
-| `1` | Exactly one trusted proxy hop, such as a single load balancer or reverse proxy. |
+| `false` | Clients connect directly, with no proxy in front of the API. Default outside Render. |
+| `1` | Exactly one trusted proxy hop, such as Render's load balancer. Default on Render. |
 | `2`, `3`, ... | A known number of trusted proxy hops. |
 | `10.0.0.0/8,loopback` | A known set of trusted proxy IPs or subnets. |
 
